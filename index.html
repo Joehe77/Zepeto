@@ -3,108 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zepeto Studio - Baju 3D Editor</title>
+<title>Zepeto Studio - 3D Outfit Designer</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f5f7; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* Area 3D di atas */
-  #canvas-container { width: 100%; height: 55vh; position: relative; }
+  /* Area 3D */
+  #canvas-container { width: 100%; height: 55vh; position: relative; background: #eef1f5; }
   
-  /* UI Overlay (Tombol) */
   .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding: 15px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
   .close-btn { pointer-events: auto; background: transparent; border: none; font-size: 24px; cursor: pointer; color: #333; }
   .next-btn { pointer-events: auto; background: #d1d1d6; border: none; padding: 6px 16px; border-radius: 20px; font-size: 13px; color: #666; font-weight: bold; }
   
-  /* Area Editor 2D di bawah */
+  /* Area Editor 2D */
   #editor-container { 
-    flex: 1; 
-    background: white; 
-    border-top-left-radius: 20px; 
-    border-top-right-radius: 20px; 
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.1); 
-    display: flex; 
-    flex-direction: column; 
-    position: relative;
-    z-index: 20;
+    flex: 1; background: white; border-top-left-radius: 20px; border-top-right-radius: 20px; 
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; z-index: 20;
   }
   
   .editor-tabs { display: flex; gap: 10px; padding: 15px 20px 5px; }
-  .tab { background: #f5f5f5; border: 1px solid #eee; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #555; cursor: pointer; }
+  .tab { background: #f5f5f5; border: 1px solid #eee; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; color: #555; }
   .tab.active { background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); color: #000; }
   
-  /* Kanvas 2D untuk desain baju */
-  .canvas-wrapper { 
-    flex: 1; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    padding: 10px 20px; 
-    overflow: hidden;
-  }
+  .canvas-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; padding: 10px; overflow: hidden; }
+  
+  /* Kanvas 2D */
   canvas#shirt-designer { 
-    max-width: 100%; 
-    max-height: 100%; 
-    object-fit: contain; 
-    border-radius: 10px;
-    background: #fff;
-    border: 1px solid #ddd;
-    cursor: crosshair;
+    max-width: 95%; max-height: 100%; object-fit: contain; border-radius: 10px;
+    background: #fff; border: 2px dashed #ccc; cursor: crosshair;
   }
 
-  /* Toolbar Editor */
-  .toolbar {
-    padding: 10px 20px 20px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: center;
-    background: white;
-  }
-  .tool-group {
-    display: flex;
-    gap: 5px;
-    background: #f0f0f0;
-    padding: 5px;
-    border-radius: 10px;
-    align-items: center;
-  }
-  .color-swatch {
-    width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
-  }
-  .color-swatch.active { border-color: #333; }
+  /* Toolbar */
+  .toolbar { padding: 10px 20px 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: white; }
+  .tool-group { display: flex; gap: 5px; background: #f0f0f0; padding: 5px; border-radius: 10px; align-items: center; }
+  .color-swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .color-swatch.active { border-color: #333; transform: scale(1.1); }
   
   button.tool-btn {
-    padding: 8px 12px;
-    border: none;
-    border-radius: 8px;
-    background: #e0e0e0;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: bold;
-    color: #333;
+    padding: 8px 12px; border: none; border-radius: 8px; background: #e0e0e0;
+    cursor: pointer; font-size: 12px; font-weight: bold; color: #333; transition: 0.2s;
   }
   button.tool-btn.active { background: #764ba2; color: white; }
-  
-  input[type="text"] {
-    padding: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 12px; width: 120px;
-  }
+  button.tool-btn:hover { opacity: 0.8; }
 
   #loading {
-    position: absolute;
-    top: 50%; left: 50%;
-    transform: translate(-50%,-50%);
-    font-size: 16px;
-    font-weight: bold;
-    color: #764ba2;
-    text-align: center;
-    z-index: 100;
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 16px; font-weight: bold; color: #764ba2; text-align: center; z-index: 100;
+    background: rgba(255,255,255,0.8); padding: 20px; border-radius: 10px;
   }
 </style>
 </head>
 <body>
 
-<div id="loading">Memuat Karakter 3D...<br><small>Mohon tunggu sebentar...</small></div>
+<div id="loading">Memuat Karakter 3D...<br><small>Mohon tunggu...</small></div>
 
 <!-- AREA 3D -->
 <div id="canvas-container">
@@ -117,33 +68,30 @@
 <!-- AREA EDITOR 2D -->
 <div id="editor-container">
   <div class="editor-tabs">
-    <div class="tab active">Dasar</div>
-    <div class="tab">1x</div>
+    <div class="tab active">Desain Baju (Depan)</div>
   </div>
   
   <div class="canvas-wrapper">
-    <!-- Kanvas ini yang akan kita gambar desainnya, lalu ditempel ke 3D -->
-    <canvas id="shirt-designer" width="800" height="600"></canvas>
+    <!-- Kanvas UV Map Kaos -->
+    <canvas id="shirt-designer" width="512" height="512"></canvas>
   </div>
 
   <!-- Toolbar alat edit -->
   <div class="toolbar">
     <div class="tool-group" id="color-tools">
-      <!-- Warna -->
-      <div class="color-swatch" style="background:#ffffff" data-color="#ffffff" title="Putih"></div>
-      <div class="color-swatch active" style="background:#E74C3C" data-color="#E74C3C" title="Merah"></div>
-      <div class="color-swatch" style="background:#2ECC71" data-color="#2ECC71" title="Hijau"></div>
-      <div class="color-swatch" style="background:#3498DB" data-color="#3498DB" title="Biru"></div>
-      <div class="color-swatch" style="background:#F1C40F" data-color="#F1C40F" title="Kuning"></div>
-      <div class="color-swatch" style="background:#9B59B6" data-color="#9B59B6" title="Ungu"></div>
-      <div class="color-swatch" style="background:#333333" data-color="#333333" title="Hitam"></div>
+      <div class="color-swatch" style="background:#ffffff" data-color="#ffffff"></div>
+      <div class="color-swatch active" style="background:#E74C3C" data-color="#E74C3C"></div>
+      <div class="color-swatch" style="background:#2ECC71" data-color="#2ECC71"></div>
+      <div class="color-swatch" style="background:#3498DB" data-color="#3498DB"></div>
+      <div class="color-swatch" style="background:#F1C40F" data-color="#F1C40F"></div>
+      <div class="color-swatch" style="background:#9B59B6" data-color="#9B59B6"></div>
+      <div class="color-swatch" style="background:#333333" data-color="#333333"></div>
     </div>
 
-    <button class="tool-btn active" id="btn-draw">🖌️ Garis Jahitan</button>
+    <button class="tool-btn active" id="btn-draw">🖌️ Garis</button>
     <button class="tool-btn" id="btn-erase">🧽 Hapus</button>
     <button class="tool-btn" id="btn-text">✏️ Teks</button>
-    
-    <button class="tool-btn" style="background:#ff6b6b; color:white;" id="btn-apply">✨ Terapkan ke 3D</button>
+    <button class="tool-btn" style="background:#ff6b6b; color:white;" id="btn-apply">✨ Terapkan</button>
   </div>
 </div>
 
@@ -166,10 +114,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // ==========================================
 const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf8f8fa); // Background terang khas Zepeto
+scene.background = new THREE.Color(0xf5f5f7); 
 
 const camera = new THREE.PerspectiveCamera(35, container.clientWidth/container.clientHeight, 0.1, 100);
-camera.position.set(0, 1.4, 3.5); 
+camera.position.set(0, 1.2, 3); 
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setSize(container.clientWidth, container.clientHeight);
@@ -177,19 +125,19 @@ renderer.setPixelRatio(window.devicePixelRatio);
 container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.2, 0); // Fokus ke dada/pinggang
+controls.target.set(0, 0.9, 0); // Fokus ke dada
 controls.enableDamping = true;
 controls.enablePan = false;
-controls.minDistance = 1;
-controls.maxDistance = 6;
+controls.minDistance = 1.5;
+controls.maxDistance = 5;
 
 // Lighting
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-dirLight.position.set(2, 4, 2);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+dirLight.position.set(2, 4, 3);
 scene.add(dirLight);
-const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
-fillLight.position.set(-2, 2, -2);
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.6);
+fillLight.position.set(-3, 2, -2);
 scene.add(fillLight);
 
 // ==========================================
@@ -199,33 +147,24 @@ const canvas = document.getElementById('shirt-designer');
 const ctx = canvas.getContext('2d');
 let isDrawing = false;
 let currentColor = '#E74C3C';
-let currentTool = 'draw'; // 'draw' | 'erase' | 'text'
+let currentTool = 'draw'; 
 
-// Gambar pola dasar kaos (garis abu-abu batas baju)
+// Gambar tekstur dasar baju (putih polos)
 function drawShirtBase() {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   
-  ctx.strokeStyle = '#cccccc';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20); // Border luar
-  
-  // Garis potongan leher
+  // Panduan lipatan (opsional, agar user tahu batas tengah)
+  ctx.strokeStyle = '#eeeeee';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(300, 50);
-  ctx.quadraticCurveTo(400, 150, 500, 50);
+  ctx.moveTo(canvas.width/2, 0);
+  ctx.lineTo(canvas.width/2, canvas.height);
   ctx.stroke();
-  
-  // Label teks petunjuk
-  ctx.fillStyle = '#aaaaaa';
-  ctx.font = '16px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('Depan', 400, 300);
-  ctx.fillText('Belakang', 400, 500);
 }
 drawShirtBase();
 
-// Event Listener untuk Menggambar di Canvas 2D
+// Event Listener untuk Menggambar
 function getMousePos(e) {
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
@@ -238,14 +177,14 @@ function getMousePos(e) {
 
 canvas.addEventListener('mousedown', (e) => {
   if (currentTool === 'text') {
-    const text = prompt("Masukkan teks untuk baju:");
+    const text = prompt("Masukkan teks:");
     if (text) {
       const pos = getMousePos(e);
       ctx.fillStyle = currentColor;
       ctx.font = 'bold 40px Arial';
       ctx.textAlign = 'center';
       ctx.fillText(text, pos.x, pos.y);
-      update3DTexture(); // Langsung update
+      update3DTexture(); 
     }
     return;
   }
@@ -263,12 +202,10 @@ canvas.addEventListener('mousemove', (e) => {
   if (currentTool === 'draw') {
     ctx.strokeStyle = currentColor;
     ctx.lineWidth = 8;
-    ctx.setLineDash([15, 10]); // Efek jahitan
     ctx.lineCap = 'round';
   } else if (currentTool === 'erase') {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 30;
-    ctx.setLineDash([]);
   }
   
   ctx.lineTo(pos.x, pos.y);
@@ -277,10 +214,14 @@ canvas.addEventListener('mousemove', (e) => {
 
 canvas.addEventListener('mouseup', () => {
   isDrawing = false;
-  update3DTexture(); // Update 3D setiap selesai mencoret
+  update3DTexture(); 
 });
 
-// Event Listener Toolbar
+canvas.addEventListener('mouseleave', () => {
+  isDrawing = false;
+});
+
+// Toolbar
 document.querySelectorAll('.color-swatch').forEach(swatch => {
   swatch.addEventListener('click', (e) => {
     document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
@@ -308,85 +249,98 @@ document.getElementById('btn-text').addEventListener('click', (e) => {
 });
 
 // ==========================================
-// 3. MEMUAT MODEL 3D & MENERAPKAN TEKSTUR
+// 3. MODEL 3D (KARAKTER & BAJU)
 // ==========================================
 let avatar;
-let shirtMaterial; // Material baju yang akan kita ubah
+let shirtMaterial; 
 
-// Kita gunakan model GLB dari Ready Player Me (Karakter manusia 3D)
-// Model ini sudah memiliki UV Map untuk bagian baju
+// Kita gunakan model dari Three.js (LeePerry-Smith, karakter dengan rigging)
+// Ini model yang sangat stabil dan tidak akan gagal dimuat.
 const loader = new GLTFLoader();
-const modelURL = 'https://models.readyplayer.me/64b9f8b5e8a4c7a3e1d0c2b6.glb'; // Model contoh pria
+const modelURL = 'https://threejs.org/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb';
 
 loader.load(modelURL, (gltf) => {
   avatar = gltf.scene;
   
-  // Posisikan karakter
-  avatar.position.y = 0; 
-  avatar.scale.set(1, 1, 1);
+  // Sesuaikan posisi (karena model ini awalnya adalah kepala/patung besar)
+  avatar.position.set(0, -1.5, 0);
+  avatar.scale.set(0.4, 0.4, 0.4); // Diperkecil agar pas di frame
 
-  avatar.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      
-      // Ready Player Me memiliki mesh dengan nama "Wolf3D_Avatar" atau "Wolf3D_Outfit_Top"
-      // Kita cari mesh yang merepresentasikan baju atas
-      if (child.name.includes('Top') || child.name.includes('Shirt')) {
-        // Buat material baru dengan tekstur dari canvas kita
-        shirtMaterial = new THREE.MeshStandardMaterial({
-          map: new THREE.CanvasTexture(canvas),
-          roughness: 0.8,
-          metalness: 0.1,
-          side: THREE.DoubleSide
-        });
-        child.material = shirtMaterial;
-      }
-      
-      // Sembunyikan rambut default jika ada (opsional)
-      if (child.name.includes('Hair')) {
-        child.visible = false;
-      }
-    }
+  // Kita ingin baju ini menempel ke badannya.
+  // Karena model ini tidak punya baju bawaan, kita buat sebuah silinder (tabung) sebagai badan baju.
+  const shirtGeo = new THREE.CylinderGeometry(0.8, 0.9, 2.0, 32, 32, true);
+  shirtMaterial = new THREE.MeshStandardMaterial({
+    map: new THREE.CanvasTexture(canvas),
+    roughness: 0.8,
+    side: THREE.DoubleSide
   });
+  const shirtMesh = new THREE.Mesh(shirtGeo, shirtMaterial);
+  shirtMesh.position.set(0, 1.2, 0); // Posisi baju di dada
+  
+  // Gabungkan ke avatar
+  avatar.add(shirtMesh);
 
   scene.add(avatar);
   document.getElementById('loading').style.display = 'none';
   
-  // Animasi idle ringan
   animate();
 }, undefined, (err) => {
-  console.error(err);
-  document.getElementById('loading').innerHTML = 'Gagal memuat model.<br>Coba refresh halaman.';
+  console.error('Gagal memuat model:', err);
+  // FALLBACK: Jika GLTF gagal, buat manual (Karakter dasar)
+  document.getElementById('loading').innerText = 'Memuat Mode Dasar...';
+  createFallbackAvatar();
 });
 
-// Fungsi untuk memperbarui tekstur 3D saat user menggambar di 2D
+// Fungsi update tekstur
 function update3DTexture() {
   if (shirtMaterial && shirtMaterial.map) {
-    shirtMaterial.map.needsUpdate = true; // Beri tahu Three.js bahwa gambar canvas berubah
+    shirtMaterial.map.needsUpdate = true;
   }
 }
 
-// Tombol Apply Manual
 document.getElementById('btn-apply').addEventListener('click', update3DTexture);
 
 // ==========================================
-// 4. ANIMASI & RENDER LOOP
+// 4. FALLBACK AVATAR (Jika internet bermasalah)
+// ==========================================
+function createFallbackAvatar() {
+  const fallbackGroup = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+  
+  // Kepala
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 32), skinMat);
+  head.position.y = 1.8;
+  fallbackGroup.add(head);
+  
+  // Badan (Baju)
+  shirtMaterial = new THREE.MeshStandardMaterial({
+    map: new THREE.CanvasTexture(canvas),
+    roughness: 0.8
+  });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.2, 32), shirtMaterial);
+  body.position.y = 0.9;
+  fallbackGroup.add(body);
+  
+  // Kaki
+  const legGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.8, 16);
+  const legL = new THREE.Mesh(legGeo, skinMat); legL.position.set(-0.2, 0, 0);
+  const legR = new THREE.Mesh(legGeo, skinMat); legR.position.set(0.2, 0, 0);
+  fallbackGroup.add(legL, legR);
+
+  scene.add(fallbackGroup);
+  document.getElementById('loading').style.display = 'none';
+  animate();
+}
+
+// ==========================================
+// 5. ANIMASI
 // ==========================================
 function animate() {
   requestAnimationFrame(animate);
-  
-  if (avatar) {
-    // Animasi bernapas sederhana (naik turun)
-    const time = Date.now() * 0.001;
-    avatar.position.y = Math.sin(time * 2) * 0.01;
-  }
-  
   controls.update();
   renderer.render(scene, camera);
 }
 
-// Resize handler
 window.addEventListener('resize', () => {
   const w = container.clientWidth;
   const h = container.clientHeight;
