@@ -1,155 +1,352 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Baju 3D Studio</title>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zepeto Studio - 3D Avatar Preview</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}body{background:#14121c;color:#eee;font:14px sans-serif;max-width:600px;margin:auto;padding:0 12px 20px}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}h1{font-size:17px}
-svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-button{background:#2a2638;color:#eee;border:0;border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer}
-button.on{background:#7c5cff}.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-canvas{display:block;width:100%;border-radius:12px;touch-action:none}#gl{height:44vh;background:#211e2e}
-#ed{aspect-ratio:1;background:repeating-conic-gradient(#444 0 25%,#555 0 50%) 0 0/24px 24px;margin-top:8px}
-label{display:flex;gap:8px;align-items:center;margin:6px 0}input[type=range]{flex:1}input[type=text]{flex:1;padding:8px;border-radius:8px;border:0}
-.pick{position:relative;display:grid}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}#mname{font-size:12px;word-break:break-all}#msg{pointer-events:none;z-index:9;position:fixed;bottom:12px;left:12px;right:12px;background:#000d;padding:10px;border-radius:8px;display:none;text-align:center}
-</style></head><body>
-<header><h1>Baju 3D Studio</h1><span id="mode">Model bawaan</span></header>
-<canvas id="gl"></canvas>
-<div class="row">
-<button data-i="img" id="bTpl">Template PNG</button><button data-i="cube" id="bObj">Model OBJ</button><button data-i="sticker" id="bStk">Stiker</button><button data-i="text" id="bTxt">Teks</button>
-<button data-i="move" id="bMove" class="on">Geser</button><button data-i="brush" id="bBrush">Kuas</button><button data-i="undo" id="bUndo">Undo</button><button data-i="trash" id="bDel">Hapus</button>
-<button data-i="save" id="bSave">Simpan PNG</button><button data-i="camera" id="bShot">Simpan Preview</button><button data-i="disk" id="bProj">Simpan Proyek</button><button data-i="folder" id="bOpen">Buka Proyek</button>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background-color: #f5f5f7; overflow: hidden; height: 100vh; }
+  #canvas-container { width: 100vw; height: 100vh; }
+  
+  /* Tombol UI mirip dengan screenshot */
+  .top-bar {
+    position: absolute;
+    top: 0; left: 0; width: 100%;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  .close-btn {
+    pointer-events: auto;
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    color: #333;
+    cursor: pointer;
+  }
+  .next-btn {
+    pointer-events: auto;
+    background: #e0e0e0;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    color: #888;
+    cursor: pointer;
+  }
+  .bottom-bar {
+    position: absolute;
+    bottom: 0; left: 0; width: 100%;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  .tab-group {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .tab {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  }
+  .tab.active { background: #f0f0f0; font-weight: bold; }
+  .edit-btn {
+    pointer-events: auto;
+    background: white;
+    border: 1px solid #ddd;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  /* Container untuk preview tekstur 2D (seperti di bawah screenshot) */
+  #texture-preview {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 500px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    padding: 10px;
+    display: none; /* Sembunyikan dulu, bisa diaktifkan via tombol */
+  }
+  #texture-preview canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  #loading {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 16px;
+    color: #666;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">Memuat Avatar 3D... ⏳</div>
+<div id="canvas-container"></div>
+
+<!-- UI Overlay -->
+<div class="top-bar">
+  <button class="close-btn">✕</button>
+  <button class="next-btn">Selanjutnya</button>
 </div>
-<div class="row">
-<button data-i="music" id="bMus">Pilih Musik</button><button data-i="play" id="bPlay">Putar / Jeda</button><button data-i="mute" id="bMusDel">Hapus Musik</button>
+
+<div class="bottom-bar" style="flex-direction: column; align-items: flex-start;">
+  <div class="tab-group" style="margin-bottom: 15px;">
+    <button class="tab active">Dasar</button>
+    <button class="tab">1x</button>
+  </div>
+  <button class="edit-btn" id="toggle-texture">✏️ Lihat Tekstur Baju (UV Map)</button>
 </div>
-<div id="mname">Belum ada musik</div>
-<label>Volume<input type="range" id="vol" min="0" max="100" value="70"></label>
-<audio id="au" loop></audio>
-<label>Warna dasar<input type="color" id="base" value="#ffffff">Kuas/teks<input type="color" id="ink" value="#7c5cff"></label>
-<input type="text" id="txt" placeholder="Tulis teks, lalu tekan Teks">
-<label>Ukuran<input type="range" id="size" min="5" max="200" value="60"></label>
-<label>Putar<input type="range" id="rot" min="-180" max="180" value="0"></label>
-<label><input type="checkbox" id="guide" checked>Garis panduan (model bawaan)</label>
-<label>Ukuran ekspor<select id="res"><option>512</option><option>256</option></select></label>
-<canvas id="ed" width="512" height="512"></canvas>
-<div id="msg"></div>
-<script>
-const $=id=>document.getElementById(id);
-const I={music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',play:'<path d="M4 4l10 8-10 8zM18 5v14M22 5v14"/>',mute:'<path d="M4 9h4l5-5v16l-5-5H4zM17 9l5 6M22 9l-5 6"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',cube:'<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',sticker:'<path d="M12 3l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z"/>',text:'<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',brush:'<path d="M20 3L9 14M9 14c-4 0-3 5-6 6 4 2 9 0 8-4z"/>',undo:'<path d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3"/>',trash:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/>',save:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',disk:'<path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/>',folder:'<path d="M3 5h6l2 3h10v12H3z"/>'};
-document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+I[b.dataset.i]+'</svg>'));
-function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').style.display='none',3000)}
-window.toast=toast;
-// ---------- desain ----------
-let S={base:'#ffffff',tpl:null,layers:[],strokes:[]},sel=-1,tool='move',hist=[],cache={},custom=false;
-const tex=document.createElement('canvas');tex.width=tex.height=512;const tc=tex.getContext('2d'),ed=$('ed').getContext('2d');
-function im(src){if(!cache[src]){const i=new Image();i.onload=draw;i.src=src;cache[src]=i}return cache[src]}
-function push(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift()}
-function compose(){tc.clearRect(0,0,512,512);
- if(S.tpl){const i=im(S.tpl);if(i.complete&&i.width)tc.drawImage(i,0,0,512,512)}else{tc.fillStyle=S.base;tc.fillRect(0,0,512,512)}
- for(const s of S.strokes){tc.strokeStyle=s.c;tc.lineWidth=s.w;tc.lineCap=tc.lineJoin='round';tc.beginPath();s.p.forEach((p,n)=>n?tc.lineTo(...p):tc.moveTo(...p));tc.lineTo(s.p.at(-1)[0]+.1,s.p.at(-1)[1]);tc.stroke()}
- for(const l of S.layers){tc.save();tc.translate(l.x,l.y);tc.rotate(l.r*Math.PI/180);
-  if(l.t){tc.fillStyle=l.c;tc.font='bold '+l.s/2+'px sans-serif';tc.textAlign='center';tc.textBaseline='middle';tc.fillText(l.t,0,0)}
-  else{const i=im(l.src);if(i.complete&&i.width){const w=l.s*2,h=w*i.height/i.width;tc.drawImage(i,-w/2,-h/2,w,h)}}tc.restore()}}
-function draw(){compose();ed.clearRect(0,0,512,512);ed.drawImage(tex,0,0);
- if($('guide').checked&&!custom){ed.strokeStyle='#ff2d75';ed.fillStyle='#ff2d75';ed.lineWidth=1;ed.font='12px sans-serif';
-  [[0,0,256,320,'DEPAN'],[256,0,256,320,'BELAKANG'],[0,320,256,192,'LENGAN KIRI LAYAR'],[256,320,256,192,'LENGAN KANAN LAYAR']].forEach(a=>{ed.strokeRect(a[0]+.5,a[1]+.5,a[2]-1,a[3]-1);ed.fillText(a[4],a[0]+6,a[1]+15)})}
- const l=S.layers[sel];if(l){ed.strokeStyle='#0cf';ed.beginPath();ed.arc(l.x,l.y,8,0,7);ed.stroke()}
- upload();render()}
-// ---------- 3D (WebGL murni) ----------
-const cv=$('gl'),gl=cv.getContext('webgl',{preserveDrawingBuffer:true});
-function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
-const pg=gl.createProgram();
-gl.attachShader(pg,sh(35633,'attribute vec3 p,n;attribute vec2 t;uniform float y,x,z,a;varying vec2 v;varying float l;void main(){float c=cos(y),s=sin(y),d=cos(x),e=sin(x);mat3 m=mat3(1,0,0,0,d,e,0,-e,d)*mat3(c,0,-s,0,1,0,s,0,c);vec3 q=m*p;vec3 k=normalize(m*n);l=.62+.38*abs(dot(k,normalize(vec3(.3,.4,1))));v=t;float w=(4.0-q.z)/4.0;gl_Position=vec4(q.x*z/a,q.y*z,-q.z*.2*w,w);}'));
-gl.attachShader(pg,sh(35632,'precision mediump float;uniform sampler2D s;uniform bool u;uniform vec3 col;varying vec2 v;varying float l;void main(){vec4 c=u?texture2D(s,v):vec4(col,1);if(c.a<.5)discard;gl_FragColor=vec4(c.rgb*l,1);}'));
-gl.linkProgram(pg);gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);
-const loc=n=>gl.getUniformLocation(pg,n),A=['p','n','t'].map(n=>gl.getAttribLocation(pg,n));A.forEach(a=>gl.enableVertexAttribArray(a));
-const gt=gl.createTexture();gl.bindTexture(3553,gt);[10242,10243].forEach(k=>gl.texParameteri(3553,k,33071));gl.texParameteri(3553,10241,9729);
-function upload(){gl.texImage2D(3553,0,6408,6408,5121,tex)}
-function mesh(data,useTex,col){const b=gl.createBuffer();gl.bindBuffer(34962,b);gl.bufferData(34962,new Float32Array(data),35044);return{b,n:data.length/8,useTex,col}}
-// permukaan parametrik: f(i,j) -> posisi, g(i,j) -> uv
-function surf(f,g,nu,nv){const d=[],V=(i,j)=>{const p=f(i,j),e=.001,a=f(i+e,j),b=f(i-e,j),c=f(i,Math.min(1,j+e)),h=f(i,Math.max(0,j-e)),U=a.map((v,k)=>v-b[k]),W=c.map((v,k)=>v-h[k]);return[...p,U[1]*W[2]-U[2]*W[1]||0,U[2]*W[0]-U[0]*W[2]||1e-6,U[0]*W[1]-U[1]*W[0]||0,...g(i,j)]};
- for(let x=0;x<nu;x++)for(let y=0;y<nv;y++){const q=[[x,y],[x+1,y],[x+1,y+1],[x,y],[x+1,y+1],[x,y+1]];q.forEach(([a,b])=>d.push(...V(a/nu,b/nv)))}return d}
-const lerp=(a,b,t)=>a+(b-a)*t,P=Math.PI,none=()=>[0,0];
-function prof(k,t){const n=k.length-1,i=Math.min(n-1,Math.floor(t*n)),f=t*n-i;return lerp(k[i],k[i+1],f)}
-// profil: [y, setengah lebar, setengah tebal]
-function loft(K,y){let i=0;while(i<K.length-2&&y<K[i+1][0])i++;const a=K[i],b=K[i+1],t=(a[0]-y)/(a[0]-b[0]);return[lerp(a[1],b[1],t),lerp(a[2],b[2],t)]}
-const SHIRT=[[.66,.105,.1],[.62,.2,.14],[.57,.3,.18],[.50,.355,.215],[.38,.35,.235],[.1,.31,.215],[-.1,.31,.22],[-.38,.35,.235]];
-function torso(a0,u0){return surf((i,j)=>{const q=a0+i*P,y=lerp(.66,-.38,j),[w,d]=loft(SHIRT,y);return[w*Math.sin(q),y,d*Math.cos(q)]},(i,j)=>[(u0+i*256)/512,j*320/512],36,52)}
-const rings=(K,n)=>surf((i,j)=>{const q=i*2*P,y=lerp(K[0][0],K.at(-1)[0],j),[w,d]=loft(K,y);return[w*Math.sin(q),y,d*Math.cos(q)]},none,36,n||20);
-function tube(a,b,r1,r2,g){const d=b.map((v,k)=>v-a[k]),L=Math.hypot(...d),n=d.map(v=>v/L),s=[n[1],-n[0],0],sl=Math.hypot(...s)||1,U=s[0]||s[1]?s.map(v=>v/sl):[1,0,0],W=[n[1]*U[2]-n[2]*U[1],n[2]*U[0]-n[0]*U[2],n[0]*U[1]-n[1]*U[0]];
- return surf((i,j)=>{const q=i*2*P+P,r=lerp(r1,r2,j);return a.map((v,k)=>v+d[k]*j+r*(Math.cos(q)*W[k]+Math.sin(q)*U[k]))},g||none,24,8)}
-const ball=(c,r)=>surf((i,j)=>[c[0]+r*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r*Math.cos(j*P),c[2]+r*Math.sin(j*P)*Math.cos(i*2*P)],none,24,16);
-const oval=(c,r)=>surf((i,j)=>[c[0]+r[0]*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r[1]*Math.cos(j*P),c[2]+r[2]*Math.sin(j*P)*Math.cos(i*2*P)],none,28,18);
-const skin=[.96,.8,.71],pants=[.23,.25,.36],hair=[.25,.16,.13],dark=[.12,.09,.1],shoe=[.16,.16,.2];
-const body=[mesh(oval([0,1.03,0],[.31,.32,.29]),0,skin),mesh(tube([0,.8,0],[0,.58,0],.085,.095),0,skin),
- mesh(oval([0,1.13,-.045],[.335,.29,.31]),0,hair),
- mesh(rings([[-.24,.30,.19],[-.38,.335,.22],[-.5,.32,.2],[-.58,.18,.13]]),0,pants)];
-for(const s of[-1,1]){body.push(
- mesh(oval([s*.11,1.0,.275],[.032,.045,.02]),0,dark),
- mesh(tube([s*.27,.43,0],[s*.52,.06,0],.085,.07),0,skin),mesh(tube([s*.52,.06,0],[s*.7,-.3,0],.07,.048),0,skin),
- mesh(oval([s*.718,-.36,0],[.06,.075,.045]),0,skin),
- mesh(tube([s*.165,-.42,0],[s*.18,-1.28,0],.165,.09),0,pants),
- mesh(oval([s*.182,-1.31,.06],[.12,.085,.18]),0,shoe))}
-let cloth=[mesh(torso(-P/2,0),1),mesh(torso(P/2,256),1)];
-for(const s of[-1,1]){const u0=s<0?0:256;cloth.push(mesh(tube([s*.23,.43,0],[s*.52,.06,0],.14,.098,(i,j)=>[(u0+i*256)/512,(320+j*192)/512]),1))}
-let ry=0,rx=0,zoom=.68;
-function render(){const w=cv.clientWidth*devicePixelRatio|0,h=cv.clientHeight*devicePixelRatio|0;if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
- gl.viewport(0,0,w,h);gl.clearColor(.13,.12,.18,1);gl.clear(16640);gl.uniform1f(loc('y'),ry);gl.uniform1f(loc('x'),rx);gl.uniform1f(loc('z'),zoom);gl.uniform1f(loc('a'),w/h);
- for(const m of(custom?cloth:body.concat(cloth))){gl.bindBuffer(34962,m.b);gl.vertexAttribPointer(A[0],3,5126,false,32,0);gl.vertexAttribPointer(A[1],3,5126,false,32,12);gl.vertexAttribPointer(A[2],2,5126,false,32,24);gl.uniform1i(loc('u'),m.useTex);gl.uniform3fv(loc('col'),m.col||[1,1,1]);gl.drawArrays(4,0,m.n)}}
-const pts=new Map();let pd=0;
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0};
-cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
- if(pts.size>1){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=Math.max(.3,Math.min(2,zoom*d/pd));pd=d}else{ry+=(e.clientX-o[0])*.01;rx=Math.max(-1,Math.min(1,rx+(e.clientY-o[1])*.01))}render()};
-cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pd=0};
-cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.3,Math.min(2,zoom-e.deltaY*.001));render()};
-function loadOBJ(txt){const v=[],t=[],d=[];let noUV=false;
- for(const line of txt.split('\n')){const a=line.trim().split(/\s+/);if(a[0]=='v')v.push(a.slice(1,4).map(Number));else if(a[0]=='vt')t.push([+a[1],1-a[2]]);
-  else if(a[0]=='f'){const f=a.slice(1).map(s=>{const[i,j]=s.split('/').map(Number);if(!j)noUV=true;return[v[i<0?v.length+i:i-1],t[j<0?t.length+j:j-1]]});
-   for(let k=1;k<f.length-1;k++){const T=[f[0],f[k],f[k+1]];if(T.some(c=>!c[0]||!c[1])){noUV=true;continue}const[p,q,r]=T.map(c=>c[0]),U=q.map((x,i)=>x-p[i]),W=r.map((x,i)=>x-p[i]),n=[U[1]*W[2]-U[2]*W[1],U[2]*W[0]-U[0]*W[2],U[0]*W[1]-U[1]*W[0]],L=Math.hypot(...n)||1;T.forEach(c=>d.push(...c[0],...n.map(x=>x/L),...c[1]))}}}
- if(noUV||!d.length)return toast('OBJ harus punya UV (vt). Ekspor ulang dengan UV.');
- const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<d.length;i+=8)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],d[i+k]);mx[k]=Math.max(mx[k],d[i+k])}
- const sc=2.2/Math.max(...mx.map((x,k)=>x-mn[k]));for(let i=0;i<d.length;i+=8)for(let k=0;k<3;k++)d[i+k]=(d[i+k]-(mn[k]+mx[k])/2)*sc;
- cloth=[mesh(d,1)];custom=true;$('mode').textContent='Model OBJ kamu';draw();toast('Model dimuat')}
-// ---------- editor 2D ----------
-const E=$('ed'),pos=e=>{const r=E.getBoundingClientRect();return[(e.clientX-r.left)*512/r.width,(e.clientY-r.top)*512/r.height]};let drag=null;
-E.onpointerdown=e=>{E.setPointerCapture(e.pointerId);const p=pos(e);
- if(tool=='brush'){push();drag={c:$('ink').value,w:Math.max(2,$('size').value/5),p:[p]};S.strokes.push(drag)}
- else{sel=-1;for(let i=S.layers.length-1;i>=0;i--){const l=S.layers[i];if(Math.hypot(l.x-p[0],l.y-p[1])<Math.max(30,l.s)){sel=i;break}}
-  if(sel>=0){push();const l=S.layers[sel];$('size').value=l.s;$('rot').value=l.r;drag={dx:l.x-p[0],dy:l.y-p[1]}}}draw()};
-E.onpointermove=e=>{if(!drag)return;const p=pos(e);if(drag.p)drag.p.push(p);else{S.layers[sel].x=p[0]+drag.dx;S.layers[sel].y=p[1]+drag.dy}draw()};
-E.onpointerup=E.onpointercancel=()=>drag=null;
-function add(o){push();S.layers.push(Object.assign({x:128,y:150,s:+$('size').value,r:+$('rot').value},o));sel=S.layers.length-1;setTool('move');draw()}
-for(const[id,k]of[['size','s'],['rot','r']]){$(id).onpointerdown=()=>{if(S.layers[sel])push()};$(id).oninput=()=>{if(S.layers[sel]){S.layers[sel][k]=+$(id).value;draw()}}}
-function setTool(t){tool=t;$('bMove').classList.toggle('on',t=='move');$('bBrush').classList.toggle('on',t=='brush');if(t=='brush')sel=-1}
-$('bMove').onclick=()=>{setTool('move');draw()};$('bBrush').onclick=()=>{setTool('brush');draw()};
-$('base').oninput=e=>{S.base=e.target.value;draw();if(S.tpl)toast('Warna dasar tidak mengubah template')};
-$('guide').onchange=draw;
-$('bTxt').onclick=()=>{const t=$('txt').value.trim();t?add({t,c:$('ink').value}):toast('Isi kolom teks dulu')};
-$('bUndo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());sel=-1;$('base').value=S.base;draw()}};
-$('bDel').onclick=()=>{push();if(S.layers[sel])S.layers.splice(sel,1);else{S={base:S.base,tpl:null,layers:[],strokes:[]}}sel=-1;draw()};
-// input file asli diletakkan transparan di atas tombol, jadi sentuhan langsung membuka pemilih file
-function pick(id,accept,as,fn){const btn=$(id),w=document.createElement('div'),f=document.createElement('input');
- w.className='pick';btn.before(w);w.append(btn,f);f.type='file';f.id=id+'F';if(accept)f.accept=accept;
- f.onclick=()=>toast('Membuka pemilih file… Kalau tidak muncul, buka aplikasi ini di Chrome');
- f.onchange=()=>{const x=f.files[0];if(!x)return;toast('Membaca '+x.name);const r=new FileReader();r.onload=()=>{fn(r.result);f.value=''};r.onerror=()=>toast('Gagal membaca file');r[as](x)}}
-pick('bTpl','image/*','readAsDataURL',u=>{const i=new Image();i.onload=()=>{push();S={base:S.base,tpl:u,layers:[],strokes:[]};cache[u]=i;sel=-1;draw();toast(i.width==i.height?'Template dimuat':'Template dimuat, tapi tidak persegi sehingga diregangkan')};i.onerror=()=>toast('File bukan gambar yang didukung (PSD harus diekspor ke PNG)');i.src=u});
-pick('bStk','image/*','readAsDataURL',u=>add({src:u}));
-pick('bObj','','readAsText',loadOBJ);
-pick('bOpen','','readAsText',s=>{try{const o=JSON.parse(s);if(!Array.isArray(o.layers)||!Array.isArray(o.strokes))throw 0;const mu=o.music;delete o.music;setMusic(mu&&typeof mu.data=='string'&&mu.data.startsWith('data:')?mu:null);push();S=o;sel=-1;$('base').value=S.base;draw()}catch(e){toast('File proyek tidak valid')}});
-// ---------- musik ----------
-const au=$('au');let M=null;au.volume=.7;
-const playMusic=()=>au.play().catch(()=>toast('Tekan Putar untuk memulai musik'));
-function setMusic(m){M=m;au.pause();if(m){au.src=m.data;$('mname').textContent='Musik: '+m.name}else{au.removeAttribute('src');au.load();$('mname').textContent='Belum ada musik'}$('bPlay').classList.remove('on')}
-pick('bMus','audio/*','readAsDataURL',u=>{const f=$('bMusF').files[0];if(f.size>8e6)return toast('Musik maksimal 8 MB');setMusic({name:f.name,data:u});playMusic()});
-au.onplay=()=>$('bPlay').classList.add('on');au.onpause=()=>$('bPlay').classList.remove('on');
-au.onerror=()=>{if(M){setMusic(null);toast('Format musik tidak didukung. Coba MP3')}};
-$('bPlay').onclick=()=>!M?toast('Pilih musik dulu'):au.paused?playMusic():au.pause();
-$('bMusDel').onclick=()=>setMusic(null);
-$('vol').oninput=()=>au.volume=$('vol').value/100;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)au.pause()});
-// ---------- simpan ----------
-function save(name,url,mime){if(window.Android){Android.save(name,mime,url.split(',')[1])}else{const a=document.createElement('a');a.href=url;a.download=name;a.click();toast('Mengunduh '+name)}}
-const stamp=()=>Date.now();
-$('bSave').onclick=()=>{compose();const c=document.createElement('canvas');c.width=c.height=+$('res').value;c.getContext('2d').drawImage(tex,0,0,c.width,c.height);save('baju_'+stamp()+'.png',c.toDataURL('image/png'),'image/png')};
-$('bShot').onclick=()=>{render();save('preview_'+stamp()+'.png',cv.toDataURL('image/png'),'image/png')};
-$('bProj').onclick=()=>save('proyek_'+stamp()+'.json','data:application/json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify({...S,music:M})))),'application/json');
-addEventListener('resize',render);draw();
-</script></body></html>
+
+<!-- Tempat menampilkan gambar tekstur 2D -->
+<div id="texture-preview">
+  <canvas id="texture-canvas" width="1024" height="1024"></canvas>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ============ 1. SETUP SCENE ============
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+// Background putih terang seperti Zepeto Studio
+scene.background = new THREE.Color(0xf8f8fa); 
+
+const camera = new THREE.PerspectiveCamera(35, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(0, 1.2, 4.5); // Posisi kamera menyesuaikan tinggi avatar
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.enablePan = false; // Kunci pan agar fokus ke avatar
+controls.minDistance = 2;
+controls.maxDistance = 8;
+controls.maxPolarAngle = Math.PI / 2 + 0.1; // Cegah kamera ke bawah tanah
+
+// ============ 2. LIGHTING (Pencahayaan Studio) ============
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
+keyLight.position.set(2, 5, 3);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width = 1024;
+keyLight.shadow.mapSize.height = 1024;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
+fillLight.position.set(-3, 2, 2);
+scene.add(fillLight);
+
+const backLight = new THREE.DirectionalLight(0xffffff, 0.8);
+backLight.position.set(0, 3, -5);
+scene.add(backLight);
+
+// ============ 3. MEMBUAT TEKSTUR 2D (Seperti di Screenshot) ============
+// Fungsi untuk menggambar pola kaos 2D (UV Map) dengan tulisan ZEPETO Studio dan garis warna
+function createZepetoShirtTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+
+  // 1. Warna Dasar (Putih tulang)
+  ctx.fillStyle = '#f4f4f4';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Helper untuk garis putus-putus
+  const drawStitch = (color, points) => {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    ctx.setLineDash([15, 10]); // Pola garis putus-putus
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i][0], points[i][1]);
+    }
+    ctx.stroke();
+  };
+
+  // 2. Gambar Garis Jahitan (Mirip di screenshot)
+  // Garis Leher (Kuning/Oranye)
+  ctx.beginPath();
+  ctx.strokeStyle = '#F39C12';
+  ctx.lineWidth = 8;
+  ctx.setLineDash([]);
+  ctx.arc(512, 150, 120, 0, Math.PI);
+  ctx.stroke();
+
+  // Garis Bahu (Merah)
+  drawStitch('#E74C3C', [[300, 180], [150, 250]]);
+  drawStitch('#E74C3C', [[724, 180], [874, 250]]);
+
+  // Garis Lengan (Hijau)
+  drawStitch('#2ECC71', [[150, 250], [150, 600]]);
+  drawStitch('#2ECC71', [[874, 250], [874, 600]]);
+
+  // Garis Samping Badan (Ungu)
+  drawStitch('#9B59B6', [[150, 250], [250, 700], [512, 750]]);
+  drawStitch('#9B59B6', [[874, 250], [774, 700], [512, 750]]);
+
+  // Garis Bawah (Biru Gelap)
+  drawStitch('#2C3E50', [[250, 750], [512, 800], [774, 750]]);
+
+  // 3. Gambar Tulisan "ZEPETO Studio"
+  ctx.fillStyle = '#8E44AD'; // Warna ungu
+  ctx.font = 'bold 90px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ZEPETO', 512, 400);
+  ctx.font = 'bold 70px Arial';
+  ctx.fillText('Studio', 512, 490);
+
+  // Kembalikan sebagai Three.js Texture
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = false; // Penting untuk GLTF
+  return texture;
+}
+
+// Gambar ke canvas preview di HTML
+const previewCanvas = document.getElementById('texture-canvas');
+const pCtx = previewCanvas.getContext('2d');
+const shirtTexSource = createZepetoShirtTexture().image;
+pCtx.drawImage(shirtTexSource, 0, 0);
+
+// Toggle preview tekstur
+document.getElementById('toggle-texture').addEventListener('click', () => {
+  const preview = document.getElementById('texture-preview');
+  preview.style.display = preview.style.display === 'none' ? 'block' : 'none';
+});
+
+
+// ============ 4. MEMUAT MODEL 3D (MANUSIA) ============
+// Kita gunakan model humanoid open-source sebagai pengganti Zepeto
+const loader = new GLTFLoader();
+const modelURL = 'https://threejs.org/examples/models/gltf/Soldier.glb'; 
+// Catatan: Soldier.glb adalah model tentara, kita akan paksa baju kita ke badannya
+// (Ini adalah trik demonstrasi karena kita tidak punya model Zepeto asli)
+
+let avatar;
+
+loader.load(modelURL, (gltf) => {
+  avatar = gltf.scene;
+  
+  // Atur skala dan posisi agar pas di kamera
+  avatar.scale.set(1.5, 1.5, 1.5);
+  avatar.position.y = -1.2; 
+  avatar.position.z = 0;
+
+  // Mencari Mesh Pakaian/Badan pada model GLTF
+  avatar.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      
+      // Soldier.glb memiliki beberapa material. Kita cari material baju (biasanya ada di bagian badan)
+      // Jika ini model Zepeto asli, kita tinggal cari mesh bernama "Shirt" atau "Top"
+      // Di sini kita paksa semua material badan memakai tekstur baju kita
+      
+      if (child.name.includes('vanguard') || child.name.includes('Body')) {
+         // Terapkan tekstur baju kaos Zepeto
+         const shirtMaterial = new THREE.MeshStandardMaterial({
+            map: createZepetoShirtTexture(),
+            roughness: 0.8,
+            metalness: 0.1
+         });
+         child.material = shirtMaterial;
+      }
+    }
+  });
+
+  // Hapus senjata/aksesoris dari Soldier.glb agar terlihat seperti karakter santai
+  const accessories = [];
+  avatar.traverse(c => {
+    if (c.name.includes('Gun') || c.name.includes('Weapon') || c.name.includes('Helmet')) {
+      accessories.push(c);
+    }
+  });
+  accessories.forEach(acc => acc.parent.remove(acc));
+
+  scene.add(avatar);
+
+  // Sembunyikan loading
+  document.getElementById('loading').style.display = 'none';
+  
+  // Animasi Idle ringan (bernapas)
+  animateIdle();
+  
+}, undefined, (error) => {
+  console.error('Gagal memuat model:', error);
+  document.getElementById('loading').innerText = 'Gagal memuat model 3D. Periksa koneksi internet.';
+});
+
+// ============ 5. ANIMASI & RENDER LOOP ============
+let clock = new THREE.Clock();
+
+function animateIdle() {
+  requestAnimationFrame(animateIdle);
+  
+  const delta = clock.getDelta();
+  const elapsedTime = clock.getElapsedTime();
+  
+  if (avatar) {
+    // Animasi bernapas sederhana (bobbing)
+    avatar.position.y = -1.2 + Math.sin(elapsedTime * 2) * 0.01;
+  }
+  
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ============ 6. RESIZE HANDLER ============
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+</body>
+</html>
