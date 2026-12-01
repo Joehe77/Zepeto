@@ -1,382 +1,469 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zepeto Studio - Full 3D Outfit Designer</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Baju 3D Studio</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-  body { background-color: #f0f2f5; overflow: hidden; height: 100vh; display: flex; }
-  
-  /* LAYOUT KIRI-KANAN */
-  .left-panel { width: 50%; height: 100vh; position: relative; background: #eef1f5; display: flex; flex-direction: column; }
-  .right-panel { width: 50%; height: 100vh; background: white; display: flex; flex-direction: column; box-shadow: -5px 0 15px rgba(0,0,0,0.05); z-index: 10; }
-  
-  /* UI 3D */
-  #canvas-container { flex: 1; position: relative; overflow: hidden; }
-  .top-bar { position: absolute; top: 0; width: 100%; padding: 20px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
-  .close-btn { pointer-events: auto; background: rgba(255,255,255,0.8); border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-  
-  /* UI 2D EDITOR */
-  .editor-header { padding: 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
-  .editor-header h2 { font-size: 18px; color: #333; }
-  
-  .canvas-wrapper { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; background: #fafafa; overflow: hidden; }
-  canvas#shirt-designer { 
-    background: #fff; border: 2px solid #ddd; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    cursor: crosshair; max-width: 100%; max-height: 100%; object-fit: contain;
-  }
-
-  /* TOOLBAR */
-  .toolbar { padding: 15px 20px; background: white; border-top: 1px solid #eee; }
-  
-  .tool-row { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap; }
-  
-  .tool-group { display: flex; gap: 5px; background: #f0f0f0; padding: 5px; border-radius: 10px; }
-  .color-swatch { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
-  .color-swatch.active { border-color: #333; transform: scale(1.1); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-  
-  button.tool-btn {
-    padding: 10px 15px; border: none; border-radius: 8px; background: #f0f0f0;
-    cursor: pointer; font-size: 13px; font-weight: 600; color: #333; transition: 0.2s;
-    display: flex; align-items: center; gap: 5px;
-  }
-  button.tool-btn.active { background: #764ba2; color: white; }
-  button.tool-btn:hover { background: #e0e0e0; }
-  button.tool-btn.active:hover { background: #5a3780; }
-  
-  .btn-primary { background: #ff6b9d; color: white; width: 100%; justify-content: center; padding: 12px; border-radius: 10px; font-size: 14px; }
-  .btn-primary:hover { background: #e85a8a; }
-
-  /* LOADING */
-  #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; color: #764ba2; font-weight: bold; }
-  
-  @media (max-width: 768px) {
-    body { flex-direction: column; }
-    .left-panel, .right-panel { width: 100%; height: 50vh; }
-  }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#14121c;color:#eee;font:14px sans-serif;max-width:600px;margin:auto;padding:0 12px 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+h1{font-size:17px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+button{background:#2a2638;color:#eee;border:0;border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer}
+button.on{background:#7c5cff}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+canvas{display:block;width:100%;border-radius:12px;touch-action:none}
+#gl{height:44vh;background:#211e2e}
+#ed{aspect-ratio:1;background:repeating-conic-gradient(#444 0 25%,#555 0 50%) 0 0/24px 24px;margin-top:8px}
+label{display:flex;gap:8px;align-items:center;margin:6px 0}
+input[type=range]{flex:1}
+input[type=text]{flex:1;padding:8px;border-radius:8px;border:0}
+.pick{position:relative;display:grid}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}
+#mname{font-size:12px;word-break:break-all}
+#msg{pointer-events:none;z-index:9;position:fixed;bottom:12px;left:12px;right:12px;background:#000d;padding:10px;border-radius:8px;display:none;text-align:center}
 </style>
 </head>
 <body>
+<header><h1>Baju 3D Studio</h1><span id="mode">Avatar Kosong</span></header>
+<canvas id="gl"></canvas>
 
-<!-- PANEL KIRI: 3D AVATAR -->
-<div class="left-panel">
-  <div class="top-bar">
-    <button class="close-btn">✕</button>
-    <button class="close-btn" style="font-size:12px; font-weight:bold; width:auto; padding:0 15px; border-radius:20px;">Selanjutnya</button>
-  </div>
-  <div id="loading">Memuat Avatar 3D...<br><small>Mengunduh model...</small></div>
-  <div id="canvas-container"></div>
+<div class="row">
+  <button data-i="img" id="bTpl">Template PNG</button>
+  <button data-i="trash" id="bDel">Hapus Baju</button>
+  <button data-i="sticker" id="bStk">Stiker</button>
+  <button data-i="text" id="bTxt">Teks</button>
+  <button data-i="move" id="bMove" class="on">Geser</button>
+  <button data-i="brush" id="bBrush">Kuas</button>
+  <button data-i="undo" id="bUndo">Undo</button>
+  <button data-i="camera" id="bShot">Simpan Preview</button>
 </div>
 
-<!-- PANEL KANAN: 2D EDITOR -->
-<div class="right-panel">
-  <div class="editor-header">
-    <h2>👕 Desain Kaos (UV Map)</h2>
-    <button class="tool-btn" id="btn-import" style="background:#e3f2fd; color:#1976d2;">📥 Import Template Zepeto</button>
-  </div>
-  
-  <div class="canvas-wrapper">
-    <canvas id="shirt-designer" width="600" height="600"></canvas>
-  </div>
+<div id="mname">Belum ada musik</div>
+<label>Warna dasar<input type="color" id="base" value="#ffffff">Kuas/teks<input type="color" id="ink" value="#7c5cff"></label>
+<input type="text" id="txt" placeholder="Tulis teks, lalu tekan Teks">
+<label>Ukuran<input type="range" id="size" min="5" max="200" value="60"></label>
+<label>Putar<input type="range" id="rot" min="-180" max="180" value="0"></label>
+<label><input type="checkbox" id="guide" checked>Garis panduan</label>
+<canvas id="ed" width="512" height="512"></canvas>
+<div id="msg"></div>
 
-  <div class="toolbar">
-    <!-- Baris 1: Warna -->
-    <div class="tool-row">
-      <span style="font-size:12px; font-weight:bold; color:#666;">Warna:</span>
-      <div class="tool-group" id="color-tools">
-        <div class="color-swatch active" style="background:#ffffff" data-color="#ffffff"></div>
-        <div class="color-swatch" style="background:#E74C3C" data-color="#E74C3C"></div>
-        <div class="color-swatch" style="background:#2ECC71" data-color="#2ECC71"></div>
-        <div class="color-swatch" style="background:#3498DB" data-color="#3498DB"></div>
-        <div class="color-swatch" style="background:#F1C40F" data-color="#F1C40F"></div>
-        <div class="color-swatch" style="background:#9B59B6" data-color="#9B59B6"></div>
-        <div class="color-swatch" style="background:#333333" data-color="#333333"></div>
-      </div>
-    </div>
-
-    <!-- Baris 2: Alat -->
-    <div class="tool-row" style="justify-content: space-between;">
-      <div style="display:flex; gap:5px;">
-        <button class="tool-btn active" id="btn-draw">🖌️ Garis</button>
-        <button class="tool-btn" id="btn-erase">🧽 Hapus</button>
-        <button class="tool-btn" id="btn-text">✏️ Teks</button>
-      </div>
-      
-      <!-- Pengaturan Kuas -->
-      <div class="tool-group">
-        <button class="tool-btn" id="btn-size-s" style="padding:5px 10px;">Tipis</button>
-        <button class="tool-btn active" id="btn-size-m" style="padding:5px 10px;">Sedang</button>
-        <button class="tool-btn" id="btn-size-l" style="padding:5px 10px;">Tebal</button>
-      </div>
-    </div>
-
-    <!-- Baris 3: Apply -->
-    <button class="tool-btn btn-primary" id="btn-apply">✨ Terapkan ke Avatar 3D</button>
-  </div>
-</div>
-
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-
-// ==========================================
-// 1. SETUP 3D SCENE (KIRI)
-// ==========================================
-const container = document.getElementById('canvas-container');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0f2f5); 
-
-const camera = new THREE.PerspectiveCamera(35, container.clientWidth/container.clientHeight, 0.1, 100);
-camera.position.set(0, 1.1, 3.5); 
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(container.clientWidth, container.clientHeight);
-renderer.setPixelRatio(window.devicePixelRatio);
-renderer.shadowMap.enabled = true;
-container.appendChild(renderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.0, 0); // Fokus ke dada
-controls.enableDamping = true;
-controls.enablePan = false;
-controls.minDistance = 1;
-controls.maxDistance = 6;
-
-// Lighting
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
-mainLight.position.set(2, 5, 3);
-mainLight.castShadow = true;
-scene.add(mainLight);
-const fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
-fillLight.position.set(-3, 2, 2);
-scene.add(fillLight);
-
-// ==========================================
-// 2. SETUP CANVAS 2D (EDITOR KANAN)
-// ==========================================
-const canvas = document.getElementById('shirt-designer');
-const ctx = canvas.getContext('2d');
-let isDrawing = false;
-let currentColor = '#E74C3C';
-let currentTool = 'draw'; 
-let brushSize = 8;
-
-// Inisialisasi Kanvas Putih
-ctx.fillStyle = '#ffffff';
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-// FITUR IMPORT TEMPLATE ZEPETO
-document.getElementById('btn-import').addEventListener('click', () => {
-  // Background dasar
-  ctx.fillStyle = '#f8f9fa';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  // Gambar Tulisan ZEPETO
-  ctx.fillStyle = '#8E44AD'; 
-  ctx.font = 'bold 60px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('ZEPETO', 300, 250);
-  ctx.font = 'bold 40px Arial';
-  ctx.fillText('Studio', 300, 310);
-
-  // Gambar Garis Jahitan (Line dash)
-  const drawStitch = (color, x1, y1, x2, y2) => {
-    ctx.beginPath();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6;
-    ctx.setLineDash([10, 8]);
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.setLineDash([]); // Reset
-  };
-
-  // Garis leher (Kuning)
-  ctx.beginPath();
-  ctx.strokeStyle = '#F39C12';
-  ctx.lineWidth = 8;
-  ctx.arc(300, 100, 80, 0, Math.PI);
-  ctx.stroke();
-
-  // Garis Bahu (Merah)
-  drawStitch('#E74C3C', 200, 120, 80, 180);
-  drawStitch('#E74C3C', 400, 120, 520, 180);
-  
-  // Garis Lengan (Hijau)
-  drawStitch('#2ECC71', 80, 180, 80, 450);
-  drawStitch('#2ECC71', 520, 180, 520, 450);
-
-  // Garis Bawah (Biru Gelap)
-  drawStitch('#2980B9', 150, 500, 450, 500);
-
-  update3DTexture();
-});
-
-// EVENTS CANVAS
-function getMousePos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  return {
-    x: (e.clientX - rect.left) * scaleX,
-    y: (e.clientY - rect.top) * scaleY
-  };
-}
-
-canvas.addEventListener('mousedown', (e) => {
-  if (currentTool === 'text') {
-    const text = prompt("Masukkan teks:");
-    if (text) {
-      const pos = getMousePos(e);
-      ctx.fillStyle = currentColor;
-      ctx.font = `bold 40px Arial`;
-      ctx.textAlign = 'center';
-      ctx.fillText(text, pos.x, pos.y);
-      update3DTexture();
-    }
-    return;
-  }
-  
-  isDrawing = true;
-  const pos = getMousePos(e);
-  ctx.beginPath();
-  ctx.moveTo(pos.x, pos.y);
-});
-
-canvas.addEventListener('mousemove', (e) => {
-  if (!isDrawing) return;
-  const pos = getMousePos(e);
-  
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  
-  if (currentTool === 'draw') {
-    ctx.strokeStyle = currentColor;
-    ctx.lineWidth = brushSize;
-  } else if (currentTool === 'erase') {
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = brushSize * 3;
-  }
-  
-  ctx.lineTo(pos.x, pos.y);
-  ctx.stroke();
-});
-
-canvas.addEventListener('mouseup', () => { isDrawing = false; update3DTexture(); });
-canvas.addEventListener('mouseleave', () => { isDrawing = false; });
-
-// TOOLBAR EVENTS
-document.querySelectorAll('.color-swatch').forEach(swatch => {
-  swatch.addEventListener('click', (e) => {
-    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
-    e.target.classList.add('active');
-    currentColor = e.target.dataset.color;
-  });
-});
-
-const setTool = (tool, btnId) => {
-  currentTool = tool;
-  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(btnId).classList.add('active');
+<script>
+const $=id=>document.getElementById(id);
+const I={
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  play:'<path d="M4 4l10 8-10 8zM18 5v14M22 5v14"/>',
+  mute:'<path d="M4 9h4l5-5v16l-5-5H4zM17 9l5 6M22 9l-5 6"/>',
+  img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
+  cube:'<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',
+  sticker:'<path d="M12 3l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z"/>',
+  text:'<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',
+  move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',
+  brush:'<path d="M20 3L9 14M9 14c-4 0-3 5-6 6 4 2 9 0 8-4z"/>',
+  undo:'<path d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3"/>',
+  trash:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/>',
+  save:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+  disk:'<path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/>',
+  folder:'<path d="M3 5h6l2 3h10v12H3z"/>'
 };
-document.getElementById('btn-draw').addEventListener('click', () => setTool('draw', 'btn-draw'));
-document.getElementById('btn-erase').addEventListener('click', () => setTool('erase', 'btn-erase'));
-document.getElementById('btn-text').addEventListener('click', () => setTool('text', 'btn-text'));
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+I[b.dataset.i]+'</svg>'));
+function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').style.display='none',3000)}
+window.toast=toast;
 
-const setSize = (size, btnId) => {
-  brushSize = size;
-  document.querySelectorAll('.tool-group button').forEach(b => b.classList.remove('active'));
-  document.getElementById(btnId).classList.add('active');
-};
-document.getElementById('btn-size-s').addEventListener('click', () => setSize(4, 'btn-size-s'));
-document.getElementById('btn-size-m').addEventListener('click', () => setSize(12, 'btn-size-m'));
-document.getElementById('btn-size-l').addEventListener('click', () => setSize(25, 'btn-size-l'));
+// ============ STATE ============
+// PENTING: tpl=null artinya avatar TANPA BAJU (kosong)
+// Jika tpl diisi (upload), baju akan muncul menutupi badan
+let S={base:'#ffffff', tpl:null, layers:[], strokes:[]};
+let sel=-1, tool='move', hist=[], cache={}, custom=false;
 
-// ==========================================
-// 3. MODEL 3D (KARAKTER)
-// ==========================================
-let shirtMaterial; 
+// ============ CANVAS ============
+const tex=document.createElement('canvas'); tex.width=tex.height=512;
+const tc=tex.getContext('2d');
+const ed=$('ed').getContext('2d');
 
-// KITA GUNAKAN MODEL BARU YANG LEBIH MIRIP MANUSIA (Wajah, Tangan, Kaki)
-const loader = new GLTFLoader();
-const modelURL = 'https://threejs.org/examples/models/gltf/Xbot.glb'; 
+function im(src){
+  if(!cache[src]){
+    const i=new Image(); i.onload=draw; i.src=src; cache[src]=i;
+  }
+  return cache[src];
+}
+function push(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();}
 
-loader.load(modelURL, (gltf) => {
-  const avatar = gltf.scene;
+// KOMPOSISI TEKSTUR BAJU
+function compose(){
+  tc.clearRect(0,0,512,512);
   
-  // Posisikan model
-  avatar.position.set(0, -1.6, 0); 
-  avatar.scale.set(0.8, 0.8, 0.8);
-
-  // Cari mesh badan/atasan untuk ditempeli baju kita
-  avatar.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      
-      // Xbot memiliki mesh bernama 'Beta_Joints' atau 'Alpha_Joints'. 
-      // Kita ganti material kulitnya jadi pakaian.
-      if (child.name.includes('Beta_Joints') || child.name.includes('Alpha_Joints')) {
-        // Buat material baru dengan tekstur dari canvas 2D kita
-        shirtMaterial = new THREE.MeshStandardMaterial({
-          map: new THREE.CanvasTexture(canvas),
-          roughness: 0.7,
-          metalness: 0.1
-        });
-        // Ganti material badan dengan material baju
-        child.material = shirtMaterial;
-      }
+  // Jika tidak ada template, kanvas jadi TRANSPARAN (avatar 3D akan tembus/kosong)
+  if(!S.tpl && S.strokes.length===0 && S.layers.length===0){
+    return; // Biarkan kosong 100%
+  }
+  
+  // Gambar template jika ada
+  if(S.tpl){
+    const i=im(S.tpl);
+    if(i.complete && i.width) tc.drawImage(i,0,0,512,512);
+  } else {
+    // Fallback warna dasar (kalau user tidak upload tapi menggambar manual)
+    tc.fillStyle=S.base;
+    tc.fillRect(0,0,512,512);
+  }
+  
+  // Gambar coretan kuas
+  for(const s of S.strokes){
+    tc.strokeStyle=s.c; tc.lineWidth=s.w; tc.lineCap=tc.lineJoin='round';
+    tc.beginPath();
+    s.p.forEach((p,n)=>n?tc.lineTo(...p):tc.moveTo(...p));
+    tc.lineTo(s.p.at(-1)[0]+.1,s.p.at(-1)[1]);
+    tc.stroke();
+  }
+  
+  // Gambar layer (teks/stiker)
+  for(const l of S.layers){
+    tc.save(); tc.translate(l.x,l.y); tc.rotate(l.r*Math.PI/180);
+    if(l.t){
+      tc.fillStyle=l.c; tc.font='bold '+l.s/2+'px sans-serif';
+      tc.textAlign='center'; tc.textBaseline='middle'; tc.fillText(l.t,0,0);
+    }else{
+      const i=im(l.src);
+      if(i.complete&&i.width){const w=l.s*2,h=w*i.height/i.width;tc.drawImage(i,-w/2,-h/2,w,h)}
     }
-  });
-
-  scene.add(avatar);
-  document.getElementById('loading').style.display = 'none';
-  
-  // Animasi Idle (Bernapas)
-  animate();
-  
-}, undefined, (err) => {
-  console.error(err);
-  document.getElementById('loading').innerText = 'Gagal memuat model.';
-});
-
-// Fungsi sinkronisasi 2D ke 3D
-function update3DTexture() {
-  if (shirtMaterial && shirtMaterial.map) {
-    shirtMaterial.map.needsUpdate = true; 
+    tc.restore();
   }
 }
-document.getElementById('btn-apply').addEventListener('click', update3DTexture);
 
-// ==========================================
-// 4. ANIMASI
-// ==========================================
-function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
+function draw(){
+  compose();
+  ed.clearRect(0,0,512,512);
+  ed.drawImage(tex,0,0);
+  
+  if($('guide').checked && !custom){
+    ed.strokeStyle='#ff2d75'; ed.fillStyle='#ff2d75'; ed.lineWidth=1; ed.font='12px sans-serif';
+    [[0,0,256,320,'DEPAN'],[256,0,256,320,'BELAKANG'],[0,320,256,192,'LENGAN KIRI'],[256,320,256,192,'LENGAN KANAN']].forEach(a=>{
+      ed.strokeRect(a[0]+.5,a[1]+.5,a[2]-1,a[3]-1);
+      ed.fillText(a[4],a[0]+6,a[1]+15);
+    });
+  }
+  const l=S.layers[sel];
+  if(l){ed.strokeStyle='#0cf';ed.beginPath();ed.arc(l.x,l.y,8,0,7);ed.stroke()}
+  
+  upload();
+  render();
+  updateMode();
 }
 
-// Resize
-window.addEventListener('resize', () => {
-  const w = container.clientWidth;
-  const h = container.clientHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+function updateMode(){
+  if(S.tpl){$('mode').textContent='Baju Template Aktif';}
+  else if(S.strokes.length||S.layers.length){$('mode').textContent='Baju Custom Aktif';}
+  else{$('mode').textContent='Avatar Kosong';}
+}
+
+// ============ WEBGL ============
+const cv=$('gl'),gl=cv.getContext('webgl',{preserveDrawingBuffer:true});
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+const pg=gl.createProgram();
+gl.attachShader(pg,sh(35633,`
+  attribute vec3 p,n; attribute vec2 t;
+  uniform float y,x,z,a;
+  varying vec2 v; varying float l;
+  void main(){
+    float c=cos(y),s=sin(y),d=cos(x),e=sin(x);
+    mat3 m=mat3(1,0,0,0,d,e,0,-e,d)*mat3(c,0,-s,0,1,0,s,0,c);
+    vec3 q=m*p; vec3 k=normalize(m*n);
+    l=.62+.38*abs(dot(k,normalize(vec3(.3,.4,1))));
+    v=t;
+    float w=(4.0-q.z)/4.0;
+    gl_Position=vec4(q.x*z/a,q.y*z,-q.z*.2*w,w);
+  }
+`));
+gl.attachShader(pg,sh(35632,`
+  precision mediump float;
+  uniform sampler2D s; uniform bool u; uniform vec3 col;
+  varying vec2 v; varying float l;
+  void main(){
+    vec4 c=u?texture2D(s,v):vec4(col,1);
+    if(c.a<.5)discard; // Transparan = tidak digambar
+    gl_FragColor=vec4(c.rgb*l,1);
+  }
+`));
+gl.linkProgram(pg);gl.useProgram(pg);gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+
+const loc=n=>gl.getUniformLocation(pg,n);
+const A=['p','n','t'].map(n=>gl.getAttribLocation(pg,n));
+A.forEach(a=>gl.enableVertexAttribArray(a));
+
+const gt=gl.createTexture();
+gl.bindTexture(3553,gt);
+[10242,10243].forEach(k=>gl.texParameteri(3553,k,33071));
+gl.texParameteri(3553,10241,9729);
+
+function upload(){
+  gl.bindTexture(3553,gt);
+  gl.texImage2D(3553,0,6408,6408,5121,tex);
+  gl.uniform1i(loc('s'),0);
+}
+
+function mesh(data,useTex,col){
+  const b=gl.createBuffer(); gl.bindBuffer(34962,b);
+  gl.bufferData(34962,new Float32Array(data),35044);
+  return{b,n:data.length/8,useTex,col};
+}
+
+function surf(f,g,nu,nv){
+  const d=[];
+  const V=(i,j)=>{
+    const p=f(i,j),e=.001;
+    const a=f(i+e,j),b=f(i-e,j),c=f(i,Math.min(1,j+e)),h=f(i,Math.max(0,j-e));
+    const U=a.map((v,k)=>v-b[k]),W=c.map((v,k)=>v-h[k]);
+    return[...p, U[1]*W[2]-U[2]*W[1]||0, U[2]*W[0]-U[0]*W[2]||1e-6, U[0]*W[1]-U[1]*W[0]||0, ...g(i,j)];
+  };
+  for(let x=0;x<nu;x++)for(let y=0;y<nv;y++){
+    const q=[[x,y],[x+1,y],[x+1,y+1],[x,y],[x+1,y+1],[x,y+1]];
+    q.forEach(([a,b])=>d.push(...V(a/nu,b/nv)));
+  }
+  return d;
+}
+
+const lerp=(a,b,t)=>a+(b-a)*t, P=Math.PI, none=()=>[0,0];
+
+function loft(K,y){
+  let i=0; while(i<K.length-2 && y<K[i+1][0])i++;
+  const a=K[i],b=K[i+1],t=(a[0]-y)/(a[0]-b[0]);
+  return[lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+}
+const SHIRT=[[.66,.105,.1],[.62,.2,.14],[.57,.3,.18],[.50,.355,.215],[.38,.35,.235],[.1,.31,.215],[-.1,.31,.22],[-.38,.35,.235]];
+
+function torso(a0,u0){
+  return surf((i,j)=>{
+    const q=a0+i*P, y=lerp(.66,-.38,j), [w,d]=loft(SHIRT,y);
+    return[w*Math.sin(q),y,d*Math.cos(q)];
+  },(i,j)=>[(u0+i*256)/512,j*320/512],36,52);
+}
+const rings=(K,n)=>surf((i,j)=>{
+  const q=i*2*P,y=lerp(K[0][0],K.at(-1)[0],j),[w,d]=loft(K,y);
+  return[w*Math.sin(q),y,d*Math.cos(q)];
+},none,36,n||20);
+
+function tube(a,b,r1,r2,g){
+  const d=b.map((v,k)=>v-a[k]),L=Math.hypot(...d),n=d.map(v=>v/L);
+  const s=[n[1],-n[0],0],sl=Math.hypot(...s)||1;
+  const U=s[0]||s[1]?s.map(v=>v/sl):[1,0,0];
+  const W=[n[1]*U[2]-n[2]*U[1],n[2]*U[0]-n[0]*U[2],n[0]*U[1]-n[1]*U[0]];
+  return surf((i,j)=>{
+    const q=i*2*P+P, r=lerp(r1,r2,j);
+    return a.map((v,k)=>v+d[k]*j+r*(Math.cos(q)*W[k]+Math.sin(q)*U[k]));
+  },g||none,24,8);
+}
+const ball=(c,r)=>surf((i,j)=>[c[0]+r*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r*Math.cos(j*P),c[2]+r*Math.sin(j*P)*Math.cos(i*2*P)],none,24,16);
+const oval=(c,r)=>surf((i,j)=>[c[0]+r[0]*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r[1]*Math.cos(j*P),c[2]+r[2]*Math.sin(j*P)*Math.cos(i*2*P)],none,28,18);
+
+const skin=[.96,.8,.71], pants=[.23,.25,.36], hair=[.25,.16,.13], dark=[.12,.09,.1], shoe=[.16,.16,.2];
+
+const body=[
+  mesh(oval([0,1.03,0],[.31,.32,.29]),0,skin),
+  mesh(tube([0,.8,0],[0,.58,0],.085,.095),0,skin),
+  mesh(oval([0,1.13,-.045],[.335,.29,.31]),0,hair),
+  mesh(rings([[-.24,.30,.19],[-.38,.335,.22],[-.5,.32,.2],[-.58,.18,.13]]),0,pants)
+];
+for(const s of[-1,1]){
+  body.push(
+    mesh(oval([s*.11,1.0,.275],[.032,.045,.02]),0,dark),
+    mesh(tube([s*.27,.43,0],[s*.52,.06,0],.085,.07),0,skin),
+    mesh(tube([s*.52,.06,0],[s*.7,-.3,0],.07,.048),0,skin),
+    mesh(oval([s*.718,-.36,0],[.06,.075,.045]),0,skin),
+    mesh(tube([s*.165,-.42,0],[s*.18,-1.28,0],.165,.09),0,pants),
+    mesh(oval([s*.182,-1.31,.06],[.12,.085,.18]),0,shoe)
+  );
+}
+
+// BAJU TERPISAH: Hanya dibuat jika ada template / gambar
+let cloth=[];
+function buildCloth(){
+  cloth=[];
+  if(!S.tpl && S.strokes.length===0 && S.layers.length===0) return;
+  cloth.push(mesh(torso(-P/2,0),1));
+  cloth.push(mesh(torso(P/2,256),1));
+  for(const s of[-1,1]){
+    const u0=s<0?0:256;
+    cloth.push(mesh(tube([s*.23,.43,0],[s*.52,.06,0],.14,.098,(i,j)=>[(u0+i*256)/512,(320+j*192)/512]),1));
+  }
+}
+
+let ry=0,rx=0,zoom=.68;
+function render(){
+  const w=cv.clientWidth*devicePixelRatio|0, h=cv.clientHeight*devicePixelRatio|0;
+  if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);
+  gl.clearColor(.13,.12,.18,1);
+  gl.clear(16640);
+  gl.uniform1f(loc('y'),ry);
+  gl.uniform1f(loc('x'),rx);
+  gl.uniform1f(loc('z'),zoom);
+  gl.uniform1f(loc('a'),w/h);
+  
+  const list = custom ? cloth : body.concat(cloth);
+  for(const m of list){
+    gl.bindBuffer(34962,m.b);
+    gl.vertexAttribPointer(A[0],3,5126,false,32,0);
+    gl.vertexAttribPointer(A[1],3,5126,false,32,12);
+    gl.vertexAttribPointer(A[2],2,5126,false,32,24);
+    gl.uniform1i(loc('u'),m.useTex);
+    gl.uniform3fv(loc('col'),m.col||[1,1,1]);
+    gl.drawArrays(4,0,m.n);
+  }
+}
+
+// Kontrol kamera
+const pts=new Map(); let pd=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0};
+cv.onpointermove=e=>{
+  const o=pts.get(e.pointerId); if(!o)return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size>1){
+    const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(pd)zoom=Math.max(.3,Math.min(2,zoom*d/pd));pd=d;
+  }else{
+    ry+=(e.clientX-o[0])*.01;
+    rx=Math.max(-1,Math.min(1,rx+(e.clientY-o[1])*.01));
+  }
+  render();
+};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pd=0};
+cv.onwheel=e=>{e.preventDefault();zoom=Math.max(.3,Math.min(2,zoom-e.deltaY*.001));render()};
+
+// ============ EDITOR 2D ============
+const E=$('ed');
+const pos=e=>{const r=E.getBoundingClientRect();return[(e.clientX-r.left)*512/r.width,(e.clientY-r.top)*512/r.height]};
+let drag=null;
+
+E.onpointerdown=e=>{
+  E.setPointerCapture(e.pointerId);
+  const p=pos(e);
+  if(tool=='brush'){
+    push();
+    drag={c:$('ink').value,w:Math.max(2,$('size').value/5),p:[p]};
+    S.strokes.push(drag);
+  }else{
+    sel=-1;
+    for(let i=S.layers.length-1;i>=0;i--){
+      const l=S.layers[i];
+      if(Math.hypot(l.x-p[0],l.y-p[1])<Math.max(30,l.s)){sel=i;break}
+    }
+    if(sel>=0){
+      push();
+      const l=S.layers[sel];
+      $('size').value=l.s;$('rot').value=l.r;
+      drag={dx:l.x-p[0],dy:l.y-p[1]};
+    }
+  }
+  draw();
+};
+E.onpointermove=e=>{
+  if(!drag)return;
+  const p=pos(e);
+  if(drag.p)drag.p.push(p);
+  else{S.layers[sel].x=p[0]+drag.dx;S.layers[sel].y=p[1]+drag.dy}
+  draw();
+};
+E.onpointerup=E.onpointercancel=()=>drag=null;
+
+function add(o){
+  push();
+  S.layers.push(Object.assign({x:128,y:150,s:+$('size').value,r:+$('rot').value},o));
+  sel=S.layers.length-1;
+  setTool('move');
+  buildCloth();
+  draw();
+}
+for(const[id,k]of[['size','s'],['rot','r']]){
+  $(id).onpointerdown=()=>{if(S.layers[sel])push()};
+  $(id).oninput=()=>{if(S.layers[sel]){S.layers[sel][k]=+$(id).value;draw()}};
+}
+function setTool(t){
+  tool=t;
+  $('bMove').classList.toggle('on',t=='move');
+  $('bBrush').classList.toggle('on',t=='brush');
+  if(t=='brush')sel=-1;
+}
+$('bMove').onclick=()=>{setTool('move');draw()};
+$('bBrush').onclick=()=>{setTool('brush');draw()};
+$('base').oninput=e=>{S.base=e.target.value;draw()};
+$('guide').onchange=draw;
+$('bTxt').onclick=()=>{
+  const t=$('txt').value.trim();
+  t?add({t,c:$('ink').value}):toast('Isi kolom teks dulu');
+};
+$('bUndo').onclick=()=>{
+  if(hist.length){
+    S=JSON.parse(hist.pop());
+    sel=-1;
+    $('base').value=S.base;
+    buildCloth();
+    draw();
+  }
+};
+
+// TOMBOL HAPUS: Menghapus baju (kembali ke avatar kosong)
+$('bDel').onclick=()=>{
+  push();
+  S={base:S.base, tpl:null, layers:[], strokes:[]};
+  sel=-1;
+  buildCloth();
+  draw();
+  toast('Baju dihapus, avatar terlihat tanpa baju');
+};
+
+// FILE PICKER
+function pick(id,accept,as,fn){
+  const btn=$(id),w=document.createElement('div'),f=document.createElement('input');
+  w.className='pick';btn.before(w);w.append(btn,f);
+  f.type='file';f.id=id+'F';
+  if(accept)f.accept=accept;
+  f.onclick=()=>toast('Membuka pemilih file…');
+  f.onchange=()=>{
+    const x=f.files[0];
+    if(!x)return;
+    toast('Membaca '+x.name);
+    const r=new FileReader();
+    r.onload=()=>{fn(r.result);f.value=''};
+    r.onerror=()=>toast('Gagal membaca file');
+    r[as](x);
+  };
+}
+
+// UPLOAD TEMPLATE (INI KUNCI UTAMA)
+pick('bTpl','image/*','readAsDataURL',u=>{
+  const i=new Image();
+  i.onload=()=>{
+    push();
+    S={base:S.base, tpl:u, layers:[], strokes:[]};
+    cache[u]=i;
+    sel=-1;
+    buildCloth();  // <-- BUAT BAJU 3D SETELAH TEMPLATE ADA
+    draw();
+    toast('Template dimuat! Baju 3D muncul.');
+  };
+  i.onerror=()=>toast('File bukan gambar yang didukung');
+  i.src=u;
 });
+
+pick('bStk','image/*','readAsDataURL',u=>add({src:u}));
+
+// SIMPAN
+function save(name,url,mime){
+  if(window.Android){Android.save(name,mime,url.split(',')[1])}
+  else{const a=document.createElement('a');a.href=url;a.download=name;a.click();toast('Mengunduh '+name)}
+}
+const stamp=()=>Date.now();
+
+$('bShot').onclick=()=>{render();save('preview_'+stamp()+'.png',cv.toDataURL('image/png'),'image/png')};
+
+// SETUP AWAL
+buildCloth(); // Kosong di awal
+draw();
+addEventListener('resize',render);
 </script>
 </body>
-</html>
+ </html>
