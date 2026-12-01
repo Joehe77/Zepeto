@@ -28,9 +28,12 @@ main{flex:1;min-height:0;display:grid}
 .pane{min-height:0;overflow:auto}
 #paneEdit{padding:12px;display:flex;flex-direction:column;gap:12px}
 #pane3d{position:relative;background:radial-gradient(circle at 50% 35%,#1f2a44,#0f1420 70%)}
-#pv{width:100%;height:100%;display:block}
+#pv,#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none;cursor:grab}
+.dotc{width:10px;height:10px;border-radius:50%;flex:none}
 #pvEmpty{position:absolute;left:0;right:0;top:12px;text-align:center;padding:0 24px;color:var(--muted);font-size:12px;pointer-events:none}
-.v3btns{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center}
+.v3btns{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.v3btns>span{display:contents}
 .chip{display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(23,30,46,.9);border:1px solid var(--line);border-radius:999px;font-weight:600}
 .chip.on{background:var(--acc);color:var(--accT);border-color:var(--acc)}
 #stage{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:0 auto;border-radius:14px;overflow:hidden;touch-action:none;cursor:crosshair;border:1px solid var(--line);
@@ -171,6 +174,11 @@ nav#bt button.on{color:var(--acc)}
      <button class="tg" id="tGrid"><svg class="ic" style="width:18px;height:18px"><use href="#i-grid"/></svg>Grid bantu</button>
     </div>
     <div class="row">
+     <button class="tg" id="tArea"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Atur area 3D</button>
+     <span class="hint" id="areaHint" hidden>Pilih bagian, lalu seret di kanvas untuk menandai posisinya di template. Menggambar dimatikan selama mode ini.</span>
+    </div>
+    <div class="row" id="areaChips" hidden></div>
+    <div class="row">
      <button class="tg" id="tTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template pemandu</button>
      <button class="tg" id="tTplX" hidden>Hapus pemandu</button>
      <label class="f" id="ovAlphaW" hidden style="flex:1;min-width:130px">Transparan <input type="range" id="ovAlpha" min="10" max="100" value="100"></label>
@@ -180,11 +188,14 @@ nav#bt button.on{color:var(--acc)}
   </section>
 
   <section class="pane" id="pane3d">
-   <canvas id="pv"></canvas>
+   <canvas id="pv" hidden></canvas>
+   <canvas id="gl"></canvas>
    <div id="pvEmpty">Belum ada gambar. Impor template atau mulai menggambar, hasilnya tampil di sini.</div>
    <div class="v3btns">
+    <button class="chip" id="pMode"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Mode: 3D</button>
     <button class="chip on" id="pTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template</button>
-    <button class="chip" id="pBg"><svg class="ic" style="width:18px;height:18px"><use href="#i-grid"/></svg>Latar: gelap</button>
+    <button class="chip" id="pBg" hidden><svg class="ic" style="width:18px;height:18px"><use href="#i-grid"/></svg>Latar: gelap</button>
+    <span id="p3b"><button class="chip" id="vFront">Depan</button><button class="chip" id="vBack">Belakang</button><button class="chip on" id="vAuto"><svg class="ic" style="width:18px;height:18px"><use href="#i-rotate"/></svg>Putar</button></span>
    </div>
   </section>
  </main>
@@ -224,11 +235,11 @@ nav#bt button.on{color:var(--acc)}
   <ol>
    <li>Di Zepeto Studio buka <b>Kelola Konten &gt; Buat Item &gt; Item</b>, lalu pilih template yang paling mirip idemu (atasan atau bawahan). Sebagian template berbayar.</li>
    <li>Di <b>Template Editor</b> ada Character Preview dan Texture View. Aktifkan <b>View UV Grid</b> untuk melihat struktur tekstur. Kalau kamu punya gambar template resmi (unduhan atau tangkapan layar), impor lewat tombol <b>Template pemandu</b> supaya desainmu pas.</li>
-   <li>Gambar di tab <b>Atasan</b> / <b>Bawahan</b>. Cek hasilnya di tab <b>Preview</b>: tampil baju saja (template + gambarmu), tanpa avatar.</li>
+   <li>Gambar di tab <b>Atasan</b> / <b>Bawahan</b>. Cek hasilnya di tab <b>Preview</b>: tampil baju saja (template + gambarmu), tanpa avatar, dalam 2D atau 3D. Untuk 3D yang pas, buka <b>Atur area 3D</b> dan tandai bagian Depan, Belakang, Samping, dan Lengan pada template.</li>
    <li>Ekspor <b>PNG</b>: 256×256 (disarankan) atau 512×512 (maksimum).</li>
    <li>Upload PNG itu di Template Editor, pastikan tidak ada error di preview Zepeto, klik OK di kanan atas, lalu isi detail item.</li>
   </ol>
-  <div class="note"><b>Batasan:</b> preview di app ini 2D (tekstur datar), bukan tampilan di karakter Zepeto. Cek hasil akhir di Character Preview Zepeto setelah mengunggah. App ini menghasilkan tekstur PNG untuk Template Editor (2D), bukan file <code>.zepeto</code>. Item 3D penuh membutuhkan Blender dan Unity.</div>
+  <div class="note"><b>Batasan:</b> preview 2D/3D di app ini hanya perkiraan bentuk baju, bukan tampilan di karakter Zepeto. Cek hasil akhir di Character Preview Zepeto setelah mengunggah. App ini menghasilkan tekstur PNG untuk Template Editor (2D), bukan file <code>.zepeto</code>. Item 3D penuh membutuhkan Blender dan Unity.</div>
  </div>
 </div>
 
@@ -261,12 +272,15 @@ function mirrorMap(regs){
 }
 /* Kanvas kosong: satu area penuh. Layout 3D (g) hanya dipakai untuk model preview. */
 const FULL=R('all','',0,0,N,N);
+const PARTS={top:[['f','Depan'],['b','Belakang'],['s','Samping'],['a','Lengan']],bottom:[['f','Depan'],['b','Belakang'],['s','Samping']]};
+const PCOL={f:'#3ddcc1',b:'#ffb454',s:'#a78bfa',a:'#f472b6'};
+function defMap(k){const m={f:{x:0,y:0,w:256,h:256},b:{x:256,y:0,w:256,h:256},s:{x:0,y:256,w:128,h:256}};if(k==='top')m.a={x:128,y:256,w:128,h:256};return m}
 const T={
   top:{name:'Atasan',regs:[FULL],g:Object.fromEntries(topRegions().map(r=>[r.id,r]))},
   bottom:{name:'Bawahan',regs:[FULL],g:Object.fromEntries(bottomRegions().map(r=>[r.id,r]))}
 };
 for(const k in T){
-  const t=T[k]; t.by={}; t.regs.forEach(r=>t.by[r.id]=r);
+  const t=T[k]; t.map=defMap(k); t.by={}; t.regs.forEach(r=>t.by[r.id]=r);
   t.mir=mirrorMap(t.regs);
   t.clip=new Path2D(); t.regs.forEach(r=>t.clip.rect(r.x,r.y,r.w,r.h));
 }
@@ -361,7 +375,8 @@ let drag=null;
 const pt=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*N/r.width,y:(e.clientY-r.top)*N/r.height}};
 stage.addEventListener('pointerdown',e=>{
   if(e.button>0)return; e.preventDefault(); stage.setPointerCapture(e.pointerId);
-  const p=pt(e), s=S[cur]; drag={p0:p,last:p};
+  const p=pt(e), s=S[cur]; if(areaMode){areaDrag={p0:p,p};drawOverlay();return}
+  drag={p0:p,last:p};
   switch(tool){
     case 'brush': case 'eraser':
       snap(); seg(s,p,p); if(mirror){const m=mir(p);if(m)seg(s,m,m)} changed(); break;
@@ -373,6 +388,7 @@ stage.addEventListener('pointerdown',e=>{
   }
 });
 stage.addEventListener('pointermove',e=>{
+  if(areaDrag){areaDrag.p=pt(e);drawOverlay();return}
   if(!drag)return; const p=pt(e), s=S[cur];
   if(tool==='brush'||tool==='eraser'){
     seg(s,drag.last,p);
@@ -382,7 +398,7 @@ stage.addEventListener('pointermove',e=>{
     s.x.putImageData(s.hist[s.hist.length-1],0,0); shape(s,drag.p0,p); changed();
   }
 });
-const endDrag=()=>{drag=null};
+const endDrag=()=>{drag=null;areaEnd()};
 stage.addEventListener('pointerup',endDrag);
 stage.addEventListener('pointercancel',endDrag);
 
@@ -390,14 +406,25 @@ stage.addEventListener('pointercancel',endDrag);
 const tplc=document.createElement('canvas');tplc.width=tplc.height=N;stage.insertBefore(tplc,stage.firstChild);
 const tplx=tplc.getContext('2d');
 function drawOverlay(){
-  /* template impor ditaruh DI BAWAH lukisan, jadi tetap terlihat */
   tplx.clearRect(0,0,N,N);
   if(ovImg[cur]){tplx.globalAlpha=ovAlpha;tplx.drawImage(ovImg[cur],0,0,N,N);tplx.globalAlpha=1}
   ovx.clearRect(0,0,N,N);
-  if(!showUV)return;
-  ovx.lineWidth=1;ovx.setLineDash([6,4]);ovx.strokeStyle='rgba(61,220,193,.9)';
-  for(let i=1;i<8;i++){const p=i*N/8;ovx.beginPath();ovx.moveTo(p,0);ovx.lineTo(p,N);ovx.moveTo(0,p);ovx.lineTo(N,p);ovx.stroke()}
-  ovx.setLineDash([]);
+  if(showUV){
+    ovx.lineWidth=1;ovx.setLineDash([6,4]);ovx.strokeStyle='rgba(61,220,193,.9)';
+    for(let i=1;i<8;i++){const p=i*N/8;ovx.beginPath();ovx.moveTo(p,0);ovx.lineTo(p,N);ovx.moveTo(0,p);ovx.lineTo(N,p);ovx.stroke()}
+    ovx.setLineDash([]);
+  }
+  if(areaMode){
+    const M=T[cur].map;ovx.textBaseline='top';ovx.font='700 16px system-ui,sans-serif';
+    PARTS[cur].forEach(([id,l])=>{
+      const r=M[id];if(!r)return;
+      ovx.fillStyle=PCOL[id]+'33';ovx.fillRect(r.x,r.y,r.w,r.h);
+      ovx.lineWidth=id===areaPart?4:2;ovx.strokeStyle=PCOL[id];ovx.strokeRect(r.x,r.y,r.w,r.h);
+      ovx.lineWidth=3;ovx.strokeStyle='rgba(8,12,22,.9)';ovx.strokeText(l,r.x+6,r.y+6);ovx.fillStyle='#fff';ovx.fillText(l,r.x+6,r.y+6);
+    });
+    if(areaDrag){const a=areaDrag.p0,b=areaDrag.p;ovx.setLineDash([6,4]);ovx.lineWidth=3;ovx.strokeStyle=PCOL[areaPart];
+      ovx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ovx.setLineDash([])}
+  }
 }
 
 /* ---------- UI ---------- */
@@ -451,7 +478,7 @@ $('#tReset').onclick=()=>{
 function setTab(k){
   cur=k; $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   for(const q in S)S[q].c.hidden=(q!==k);
-  syncTplUI();drawOverlay();
+  syncTplUI();buildAreaChips();drawOverlay();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.k)});
 $('#bUndo').onclick=undo; $('#bRedo').onclick=redo;
@@ -501,13 +528,47 @@ try{
   if(o)for(const k in S)if(o[k]){const im=new Image();im.onload=()=>{S[k].x.clearRect(0,0,N,N);S[k].x.drawImage(im,0,0);S[k].dirty3=true};im.src=o[k]}
 }catch(e){}
 
-/* ================= Preview baju (2D, tanpa avatar) ================= */
-const pv=$('#pv'),pvx=pv.getContext('2d');
-let pvTpl=true,pvBg=0;const BGS=[['gelap','#0f1420'],['terang','#f1f3f8'],['kotak','checker']];
+/* ================= Area template untuk 3D ================= */
+let areaMode=false,areaPart='f',areaDrag=null;
+try{const m=JSON.parse(localStorage.getItem('baju3d_map')||'null');if(m)for(const k in T)if(m[k])Object.assign(T[k].map,m[k])}catch(e){}
+function saveMap(){try{const o={};for(const k in T)o[k]=T[k].map;localStorage.setItem('baju3d_map',JSON.stringify(o))}catch(e){}}
+function buildAreaChips(){
+  if(!PARTS[cur].some(p=>p[0]===areaPart))areaPart='f';
+  $('#areaChips').innerHTML=PARTS[cur].map(([id,l])=>`<button class="tg${id===areaPart?' on':''}" data-a="${id}"><span class="dotc" style="background:${PCOL[id]}"></span>${l}</button>`).join('')+'<button class="tg" data-a="reset">Reset area</button>';
+}
+$('#areaChips').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='reset'){T[cur].map=defMap(cur);saveMap();rebuildMeshes();drawOverlay();toast('Area dikembalikan ke bawaan');return}
+  areaPart=b.dataset.a;buildAreaChips();drawOverlay();
+});
+$('#tArea').onclick=()=>{
+  areaMode=!areaMode;$('#tArea').classList.toggle('on',areaMode);
+  $('#areaChips').hidden=$('#areaHint').hidden=!areaMode;
+  if(areaMode)buildAreaChips();drawOverlay();
+};
+function areaEnd(){
+  if(!areaDrag)return;
+  const a=areaDrag.p0,b=areaDrag.p;areaDrag=null;
+  const x=Math.max(0,Math.min(a.x,b.x)),y=Math.max(0,Math.min(a.y,b.y)),x2=Math.min(N,Math.max(a.x,b.x)),y2=Math.min(N,Math.max(a.y,b.y));
+  if(x2-x>=8&&y2-y>=8){T[cur].map[areaPart]={x,y,w:x2-x,h:y2-y};saveMap();rebuildMeshes()}
+  drawOverlay();
+}
+
+/* ================= Preview baju: 2D dan 3D, tanpa avatar ================= */
+const pv=$('#pv'),pvx=pv.getContext('2d'),glc=$('#gl');
+let pvTpl=true,pvBg=0,pvMode='3d',gl=null;
+const BGS=[['gelap','#0f1420'],['terang','#f1f3f8'],['kotak','checker']];
+const cmp=document.createElement('canvas');cmp.width=cmp.height=N;const cmx=cmp.getContext('2d');
+function compose(){cmx.clearRect(0,0,N,N);if(pvTpl&&ovImg[cur]){cmx.globalAlpha=ovAlpha;cmx.drawImage(ovImg[cur],0,0,N,N);cmx.globalAlpha=1}cmx.drawImage(S[cur].c,0,0)}
+function setPvMode(m){
+  pvMode=m;pv.hidden=m!=='2d';glc.hidden=m!=='3d';$('#p3b').hidden=m!=='3d';$('#pBg').hidden=m!=='2d';
+  $('#pMode').lastChild.textContent='Mode: '+m.toUpperCase();
+}
+$('#pMode').onclick=()=>setPvMode(pvMode==='3d'?'2d':'3d');
 $('#pTpl').onclick=()=>{pvTpl=!pvTpl;$('#pTpl').classList.toggle('on',pvTpl)};
 $('#pBg').onclick=()=>{pvBg=(pvBg+1)%BGS.length;$('#pBg').lastChild.textContent='Latar: '+BGS[pvBg][0]};
-function pvFrame(){
-  requestAnimationFrame(pvFrame);
+
+function draw2d(){
   const w=pv.clientWidth,h=pv.clientHeight;if(!w||!h)return;
   const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(w*dpr),H=Math.round(h*dpr);
   if(pv.width!==W||pv.height!==H){pv.width=W;pv.height=H}
@@ -525,9 +586,138 @@ function pvFrame(){
   if(pvTpl&&ovImg[cur]){pvx.globalAlpha=ovAlpha;pvx.drawImage(ovImg[cur],x0,y0,side,side);pvx.globalAlpha=1}
   pvx.drawImage(S[cur].c,x0,y0,side,side);
   pvx.strokeStyle='rgba(141,151,176,.45)';pvx.lineWidth=1;pvx.strokeRect(x0+.5,y0+.5,side-1,side-1);
+}
+
+/* --- matematika kamera --- */
+const M4={
+  persp(fy,a,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/a;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o},
+  look(e,c,u){
+    let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;
+    let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;l=Math.hypot(xx,xy,xz);xx/=l;xy/=l;xz/=l;
+    const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);
+  },
+  mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let q=0;for(let k=0;k<4;k++)q+=a[k*4+j]*b[i*4+k];o[i*4+j]=q}return o}
+};
+
+/* --- geometri baju (berongga, tanpa tubuh) --- */
+const E=0.02;
+function gq(g,c,n,uv){
+  const b=g.v.length/8;
+  c.forEach(p=>{const t=uv(p);g.v.push(p[0],p[1],p[2],n[0],n[1],n[2],t[0]/N,t[1]/N)});
+  g.i.push(b,b+1,b+2,b,b+2,b+3);
+}
+function gbox(g,cx,cy,cz,hx,hy,hz,r,bb){
+  const X0=cx-hx,X1=cx+hx,Y0=cy-hy,Y1=cy+hy,Z0=cz-hz,Z1=cz+hz,W=bb.x1-bb.x0,H=bb.y1-bb.y0;
+  const fv=p=>(bb.y1-p[1])/H, R=(rc,fu,f2)=>[rc.x+fu*rc.w,rc.y+f2*rc.h];
+  gq(g,[[X0,Y0,Z1],[X1,Y0,Z1],[X1,Y1,Z1],[X0,Y1,Z1]],[0,0,1],p=>R(r.f,(p[0]-bb.x0)/W,fv(p)));
+  gq(g,[[X1,Y0,Z0],[X0,Y0,Z0],[X0,Y1,Z0],[X1,Y1,Z0]],[0,0,-1],p=>R(r.b,(bb.x1-p[0])/W,fv(p)));
+  gq(g,[[X1,Y0,Z1],[X1,Y0,Z0],[X1,Y1,Z0],[X1,Y1,Z1]],[1,0,0],p=>R(r.s,(Z1-p[2])/(Z1-Z0),fv(p)));
+  gq(g,[[X0,Y0,Z0],[X0,Y0,Z1],[X0,Y1,Z1],[X0,Y1,Z0]],[-1,0,0],p=>R(r.s,(p[2]-Z0)/(Z1-Z0),fv(p)));
+}
+function garmentGeo(k){
+  const g={v:[],i:[]},m=T[k].map;
+  if(k==='top'){
+    gbox(g,0,2.1,0,.5+E,.6,.25+E,{f:m.f,b:m.b,s:m.s},{x0:-.5-E,x1:.5+E,y0:1.5,y1:2.7});
+    [-1,1].forEach(sg=>gbox(g,sg*.66,2.25,0,.16+E,.45,.16+E,{f:m.a,b:m.a,s:m.a},{x0:sg*.66-.16-E,x1:sg*.66+.16+E,y0:1.8,y1:2.7}));
+  }else{
+    const bb={x0:-.5-E,x1:.5+E,y0:0,y1:1.5},r={f:m.f,b:m.b,s:m.s};
+    gbox(g,0,1.35,0,.5+E,.15,.25+E,r,bb);
+    [-1,1].forEach(sg=>gbox(g,sg*.25,.6,0,.225+E,.6,.225+E,r,bb));
+  }
+  return g;
+}
+
+/* --- WebGL --- */
+let prog,loc={},gm={},floorM=null,tex=null;
+function upload(g,old){
+  const vb=old?old.vb:gl.createBuffer(),ib=old?old.ib:gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.i),gl.STATIC_DRAW);
+  return {vb,ib,n:g.i.length};
+}
+function rebuildMeshes(){if(!gl)return;for(const k in T)gm[k]=upload(garmentGeo(k),gm[k])}
+function initGL(){
+  const mk=(t,src)=>{const sh=gl.createShader(t);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh};
+  const vs=mk(gl.VERTEX_SHADER,`attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;uniform mat4 uVP;varying vec3 vN;varying vec2 vT;
+void main(){vN=aN;vT=aT;gl_Position=uVP*vec4(aP,1.0);}`);
+  const fs=mk(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uS;uniform vec4 uC;uniform float uTex;
+void main(){
+  vec4 b=uTex>0.5?texture2D(uS,vT):uC;
+  if(uTex>0.5&&b.a<0.06)discard;
+  vec3 n=normalize(vN);float side=1.0;
+  if(!gl_FrontFacing){n=-n;side=0.78;}
+  float l=0.55+0.38*max(dot(n,normalize(vec3(0.4,0.7,0.8))),0.0)+0.22*max(dot(n,normalize(vec3(-0.6,0.3,-0.7))),0.0);
+  gl_FragColor=vec4(b.rgb*l*side,1.0);}`);
+  prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  ['aP','aN','aT'].forEach(n=>loc[n]=gl.getAttribLocation(prog,n));
+  ['uVP','uS','uC','uTex'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
+  /* lantai bundar tipis sebagai patokan */
+  const fg={v:[0,0,0,0,1,0,0,0],i:[]},nn=40;
+  for(let i=0;i<=nn;i++){const a=i*2*Math.PI/nn;fg.v.push(Math.sin(a)*1.7,0,Math.cos(a)*1.7,0,1,0,0,0)}
+  for(let i=1;i<=nn;i++)fg.i.push(0,i,i+1);
+  floorM=upload(fg);
+  rebuildMeshes();
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+}
+function drawMesh(m,color){
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
+  gl.enableVertexAttribArray(loc.aP);gl.vertexAttribPointer(loc.aP,3,gl.FLOAT,false,32,0);
+  gl.enableVertexAttribArray(loc.aN);gl.vertexAttribPointer(loc.aN,3,gl.FLOAT,false,32,12);
+  gl.enableVertexAttribArray(loc.aT);gl.vertexAttribPointer(loc.aT,2,gl.FLOAT,false,32,24);
+  if(color){gl.uniform1f(loc.uTex,0);gl.uniform4fv(loc.uC,color)}
+  else{gl.uniform1f(loc.uTex,1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.uS,0)}
+  gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);
+}
+
+/* --- kamera orbit --- */
+let yaw=0.5,pitch=0.15,dist=5.4,auto=true,orbiting=false,lastT=0,lastUp=-1e9;
+const ptrs=new Map();let pinch0=0;
+glc.addEventListener('pointerdown',e=>{glc.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});orbiting=true;
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+glc.addEventListener('pointermove',e=>{
+  const q=ptrs.get(e.pointerId);if(!q)return;
+  if(ptrs.size===1){yaw-=(e.clientX-q.x)*.01;pitch=Math.max(-.5,Math.min(1.2,pitch+(e.clientY-q.y)*.008))}
+  q.x=e.clientX;q.y=e.clientY;
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0)dist=Math.max(3,Math.min(14,dist*pinch0/d));pinch0=d}
+});
+const up3=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)orbiting=false;pinch0=0};
+glc.addEventListener('pointerup',up3);glc.addEventListener('pointercancel',up3);
+glc.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(3,Math.min(14,dist*(1+Math.sign(e.deltaY)*.08)))},{passive:false});
+$('#vFront').onclick=()=>{yaw=0;auto=false;$('#vAuto').classList.remove('on')};
+$('#vBack').onclick=()=>{yaw=Math.PI;auto=false;$('#vAuto').classList.remove('on')};
+$('#vAuto').onclick=()=>{auto=!auto;$('#vAuto').classList.toggle('on',auto)};
+
+function draw3d(t){
+  const w=glc.clientWidth,h=glc.clientHeight;if(!w||!h){lastT=t;return}
+  const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(w*dpr),H=Math.round(h*dpr);
+  if(glc.width!==W||glc.height!==H){glc.width=W;glc.height=H}
+  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  if(auto&&!orbiting)yaw+=dt*.5;
+  if(t-lastUp>90){compose();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cmp);lastUp=t}
+  gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const ty=cur==='top'?2.05:.8,tg=[0,ty,0],cp=Math.cos(pitch);
+  const eye=[tg[0]+dist*Math.sin(yaw)*cp,tg[1]+dist*Math.sin(pitch),tg[2]+dist*Math.cos(yaw)*cp];
+  const vp=M4.mul(M4.persp(.7,W/H,.1,50),M4.look(eye,tg,[0,1,0]));
+  gl.useProgram(prog);gl.uniformMatrix4fv(loc.uVP,false,vp);
+  drawMesh(floorM,[.16,.2,.31,1]);
+  drawMesh(gm[cur]);
+}
+function frame(t){
+  requestAnimationFrame(frame);
+  if(pvMode==='2d')draw2d();else if(gl)draw3d(t);
   $('#pvEmpty').hidden=!!ovImg[cur];
 }
-requestAnimationFrame(pvFrame);
+try{gl=glc.getContext('webgl',{antialias:true})||glc.getContext('experimental-webgl');if(gl)initGL()}catch(err){gl=null}
+if(!gl){setPvMode('2d');$('#pMode').hidden=true;toast('3D tidak didukung di perangkat ini, memakai preview 2D')}
+else setPvMode('3d');
+buildAreaChips();
+requestAnimationFrame(frame);
 
 drawOverlay();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
