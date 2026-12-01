@@ -8,7 +8,7 @@ button.on{background:#7c5cff}.row{display:grid;grid-template-columns:repeat(4,1f
 canvas{display:block;width:100%;border-radius:12px;touch-action:none}#gl{height:44vh;background:#211e2e}
 #ed{aspect-ratio:1;background:repeating-conic-gradient(#444 0 25%,#555 0 50%) 0 0/24px 24px;margin-top:8px}
 label{display:flex;gap:8px;align-items:center;margin:6px 0}input[type=range]{flex:1}input[type=text]{flex:1;padding:8px;border-radius:8px;border:0}
-.pick{position:relative;display:grid}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}#msg{pointer-events:none;z-index:9;position:fixed;bottom:12px;left:12px;right:12px;background:#000d;padding:10px;border-radius:8px;display:none;text-align:center}
+.pick{position:relative;display:grid}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}#mname{font-size:12px;word-break:break-all}#msg{pointer-events:none;z-index:9;position:fixed;bottom:12px;left:12px;right:12px;background:#000d;padding:10px;border-radius:8px;display:none;text-align:center}
 </style></head><body>
 <header><h1>Baju 3D Studio</h1><span id="mode">Model bawaan</span></header>
 <canvas id="gl"></canvas>
@@ -17,6 +17,12 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}input[type=range]{fle
 <button data-i="move" id="bMove" class="on">Geser</button><button data-i="brush" id="bBrush">Kuas</button><button data-i="undo" id="bUndo">Undo</button><button data-i="trash" id="bDel">Hapus</button>
 <button data-i="save" id="bSave">Simpan PNG</button><button data-i="camera" id="bShot">Simpan Preview</button><button data-i="disk" id="bProj">Simpan Proyek</button><button data-i="folder" id="bOpen">Buka Proyek</button>
 </div>
+<div class="row">
+<button data-i="music" id="bMus">Pilih Musik</button><button data-i="play" id="bPlay">Putar / Jeda</button><button data-i="mute" id="bMusDel">Hapus Musik</button>
+</div>
+<div id="mname">Belum ada musik</div>
+<label>Volume<input type="range" id="vol" min="0" max="100" value="70"></label>
+<audio id="au" loop></audio>
 <label>Warna dasar<input type="color" id="base" value="#ffffff">Kuas/teks<input type="color" id="ink" value="#7c5cff"></label>
 <input type="text" id="txt" placeholder="Tulis teks, lalu tekan Teks">
 <label>Ukuran<input type="range" id="size" min="5" max="200" value="60"></label>
@@ -27,7 +33,7 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}input[type=range]{fle
 <div id="msg"></div>
 <script>
 const $=id=>document.getElementById(id);
-const I={img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',cube:'<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',sticker:'<path d="M12 3l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z"/>',text:'<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',brush:'<path d="M20 3L9 14M9 14c-4 0-3 5-6 6 4 2 9 0 8-4z"/>',undo:'<path d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3"/>',trash:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/>',save:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',disk:'<path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/>',folder:'<path d="M3 5h6l2 3h10v12H3z"/>'};
+const I={music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',play:'<path d="M4 4l10 8-10 8zM18 5v14M22 5v14"/>',mute:'<path d="M4 9h4l5-5v16l-5-5H4zM17 9l5 6M22 9l-5 6"/>',img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',cube:'<path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/>',sticker:'<path d="M12 3l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z"/>',text:'<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',move:'<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/>',brush:'<path d="M20 3L9 14M9 14c-4 0-3 5-6 6 4 2 9 0 8-4z"/>',undo:'<path d="M9 4L4 9l5 5M4 9h10a6 6 0 010 12h-3"/>',trash:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/>',save:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',disk:'<path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/>',folder:'<path d="M3 5h6l2 3h10v12H3z"/>'};
 document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+I[b.dataset.i]+'</svg>'));
 function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').style.display='none',3000)}
 window.toast=toast;
@@ -63,15 +69,27 @@ function surf(f,g,nu,nv){const d=[],V=(i,j)=>{const p=f(i,j),e=.001,a=f(i+e,j),b
  for(let x=0;x<nu;x++)for(let y=0;y<nv;y++){const q=[[x,y],[x+1,y],[x+1,y+1],[x,y],[x+1,y+1],[x,y+1]];q.forEach(([a,b])=>d.push(...V(a/nu,b/nv)))}return d}
 const lerp=(a,b,t)=>a+(b-a)*t,P=Math.PI,none=()=>[0,0];
 function prof(k,t){const n=k.length-1,i=Math.min(n-1,Math.floor(t*n)),f=t*n-i;return lerp(k[i],k[i+1],f)}
-function torso(a0,u0){return surf((i,j)=>{const q=a0+i*P,w=prof([.2,.45,.43,.39,.42],j),dp=prof([.15,.23,.26,.23,.24],j);return[w*Math.sin(q),lerp(.62,-.35,j),dp*Math.cos(q)]},(i,j)=>[(u0+i*256)/512,j*320/512],36,24)}
+// profil: [y, setengah lebar, setengah tebal]
+function loft(K,y){let i=0;while(i<K.length-2&&y<K[i+1][0])i++;const a=K[i],b=K[i+1],t=(a[0]-y)/(a[0]-b[0]);return[lerp(a[1],b[1],t),lerp(a[2],b[2],t)]}
+const SHIRT=[[.66,.105,.1],[.62,.2,.14],[.57,.3,.18],[.50,.355,.215],[.38,.35,.235],[.1,.31,.215],[-.1,.31,.22],[-.38,.35,.235]];
+function torso(a0,u0){return surf((i,j)=>{const q=a0+i*P,y=lerp(.66,-.38,j),[w,d]=loft(SHIRT,y);return[w*Math.sin(q),y,d*Math.cos(q)]},(i,j)=>[(u0+i*256)/512,j*320/512],36,52)}
+const rings=(K,n)=>surf((i,j)=>{const q=i*2*P,y=lerp(K[0][0],K.at(-1)[0],j),[w,d]=loft(K,y);return[w*Math.sin(q),y,d*Math.cos(q)]},none,36,n||20);
 function tube(a,b,r1,r2,g){const d=b.map((v,k)=>v-a[k]),L=Math.hypot(...d),n=d.map(v=>v/L),s=[n[1],-n[0],0],sl=Math.hypot(...s)||1,U=s[0]||s[1]?s.map(v=>v/sl):[1,0,0],W=[n[1]*U[2]-n[2]*U[1],n[2]*U[0]-n[0]*U[2],n[0]*U[1]-n[1]*U[0]];
  return surf((i,j)=>{const q=i*2*P+P,r=lerp(r1,r2,j);return a.map((v,k)=>v+d[k]*j+r*(Math.cos(q)*W[k]+Math.sin(q)*U[k]))},g||none,24,8)}
 const ball=(c,r)=>surf((i,j)=>[c[0]+r*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r*Math.cos(j*P),c[2]+r*Math.sin(j*P)*Math.cos(i*2*P)],none,24,16);
-const skin=[.96,.8,.71],pants=[.23,.25,.36];
-const body=[mesh(ball([0,1.02,0],.33),0,skin),mesh(tube([0,.75,0],[0,.55,0],.09,.09),0,skin)];
-for(const s of[-1,1]){body.push(mesh(tube([s*.36,.46,0],[s*.78,-.2,0],.095,.055),0,skin),mesh(ball([s*.79,-.24,0],.07),0,skin),mesh(tube([s*.19,-.35,0],[s*.2,-1.3,0],.19,.09),0,pants))}
+const oval=(c,r)=>surf((i,j)=>[c[0]+r[0]*Math.sin(j*P)*Math.sin(i*2*P),c[1]+r[1]*Math.cos(j*P),c[2]+r[2]*Math.sin(j*P)*Math.cos(i*2*P)],none,28,18);
+const skin=[.96,.8,.71],pants=[.23,.25,.36],hair=[.25,.16,.13],dark=[.12,.09,.1],shoe=[.16,.16,.2];
+const body=[mesh(oval([0,1.03,0],[.31,.32,.29]),0,skin),mesh(tube([0,.8,0],[0,.58,0],.085,.095),0,skin),
+ mesh(oval([0,1.13,-.045],[.335,.29,.31]),0,hair),
+ mesh(rings([[-.24,.30,.19],[-.38,.335,.22],[-.5,.32,.2],[-.58,.18,.13]]),0,pants)];
+for(const s of[-1,1]){body.push(
+ mesh(oval([s*.11,1.0,.275],[.032,.045,.02]),0,dark),
+ mesh(tube([s*.27,.43,0],[s*.52,.06,0],.085,.07),0,skin),mesh(tube([s*.52,.06,0],[s*.7,-.3,0],.07,.048),0,skin),
+ mesh(oval([s*.718,-.36,0],[.06,.075,.045]),0,skin),
+ mesh(tube([s*.165,-.42,0],[s*.18,-1.28,0],.165,.09),0,pants),
+ mesh(oval([s*.182,-1.31,.06],[.12,.085,.18]),0,shoe))}
 let cloth=[mesh(torso(-P/2,0),1),mesh(torso(P/2,256),1)];
-for(const s of[-1,1]){const u0=s<0?0:256;cloth.push(mesh(tube([s*.28,.46,0],[s*.62,-.04,0],.17,.1,(i,j)=>[(u0+i*256)/512,(320+j*192)/512]),1))}
+for(const s of[-1,1]){const u0=s<0?0:256;cloth.push(mesh(tube([s*.23,.43,0],[s*.52,.06,0],.14,.098,(i,j)=>[(u0+i*256)/512,(320+j*192)/512]),1))}
 let ry=0,rx=0,zoom=.68;
 function render(){const w=cv.clientWidth*devicePixelRatio|0,h=cv.clientHeight*devicePixelRatio|0;if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
  gl.viewport(0,0,w,h);gl.clearColor(.13,.12,.18,1);gl.clear(16640);gl.uniform1f(loc('y'),ry);gl.uniform1f(loc('x'),rx);gl.uniform1f(loc('z'),zoom);gl.uniform1f(loc('a'),w/h);
@@ -115,12 +133,23 @@ function pick(id,accept,as,fn){const btn=$(id),w=document.createElement('div'),f
 pick('bTpl','image/*','readAsDataURL',u=>{const i=new Image();i.onload=()=>{push();S={base:S.base,tpl:u,layers:[],strokes:[]};cache[u]=i;sel=-1;draw();toast(i.width==i.height?'Template dimuat':'Template dimuat, tapi tidak persegi sehingga diregangkan')};i.onerror=()=>toast('File bukan gambar yang didukung (PSD harus diekspor ke PNG)');i.src=u});
 pick('bStk','image/*','readAsDataURL',u=>add({src:u}));
 pick('bObj','','readAsText',loadOBJ);
-pick('bOpen','','readAsText',s=>{try{const o=JSON.parse(s);if(!Array.isArray(o.layers)||!Array.isArray(o.strokes))throw 0;push();S=o;sel=-1;$('base').value=S.base;draw()}catch(e){toast('File proyek tidak valid')}});
+pick('bOpen','','readAsText',s=>{try{const o=JSON.parse(s);if(!Array.isArray(o.layers)||!Array.isArray(o.strokes))throw 0;const mu=o.music;delete o.music;setMusic(mu&&typeof mu.data=='string'&&mu.data.startsWith('data:')?mu:null);push();S=o;sel=-1;$('base').value=S.base;draw()}catch(e){toast('File proyek tidak valid')}});
+// ---------- musik ----------
+const au=$('au');let M=null;au.volume=.7;
+const playMusic=()=>au.play().catch(()=>toast('Tekan Putar untuk memulai musik'));
+function setMusic(m){M=m;au.pause();if(m){au.src=m.data;$('mname').textContent='Musik: '+m.name}else{au.removeAttribute('src');au.load();$('mname').textContent='Belum ada musik'}$('bPlay').classList.remove('on')}
+pick('bMus','audio/*','readAsDataURL',u=>{const f=$('bMusF').files[0];if(f.size>8e6)return toast('Musik maksimal 8 MB');setMusic({name:f.name,data:u});playMusic()});
+au.onplay=()=>$('bPlay').classList.add('on');au.onpause=()=>$('bPlay').classList.remove('on');
+au.onerror=()=>{if(M){setMusic(null);toast('Format musik tidak didukung. Coba MP3')}};
+$('bPlay').onclick=()=>!M?toast('Pilih musik dulu'):au.paused?playMusic():au.pause();
+$('bMusDel').onclick=()=>setMusic(null);
+$('vol').oninput=()=>au.volume=$('vol').value/100;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)au.pause()});
 // ---------- simpan ----------
 function save(name,url,mime){if(window.Android){Android.save(name,mime,url.split(',')[1])}else{const a=document.createElement('a');a.href=url;a.download=name;a.click();toast('Mengunduh '+name)}}
 const stamp=()=>Date.now();
 $('bSave').onclick=()=>{compose();const c=document.createElement('canvas');c.width=c.height=+$('res').value;c.getContext('2d').drawImage(tex,0,0,c.width,c.height);save('baju_'+stamp()+'.png',c.toDataURL('image/png'),'image/png')};
 $('bShot').onclick=()=>{render();save('preview_'+stamp()+'.png',cv.toDataURL('image/png'),'image/png')};
-$('bProj').onclick=()=>save('proyek_'+stamp()+'.json','data:application/json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify(S)))),'application/json');
+$('bProj').onclick=()=>save('proyek_'+stamp()+'.json','data:application/json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify({...S,music:M})))),'application/json');
 addEventListener('resize',render);draw();
 </script></body></html>
