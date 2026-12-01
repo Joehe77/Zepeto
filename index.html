@@ -49,6 +49,7 @@ input[type=text]{flex:1;padding:8px;border-radius:8px;border:0}
   <button data-i="music" id="bMus">Pilih Musik</button>
   <button data-i="play" id="bPlay">Putar / Jeda</button>
   <button data-i="mute" id="bMusDel">Hapus Musik</button>
+  <button data-i="extract" id="bExtractMus">Ekstrak Musik</button>
 </div>
 
 <div id="mname">Belum ada musik</div>
@@ -61,6 +62,7 @@ input[type=text]{flex:1;padding:8px;border-radius:8px;border:0}
 <label>Putar<input type="range" id="rot" min="-180" max="180" value="0"></label>
 <label><input type="checkbox" id="guide" checked>Garis panduan</label>
 <label>Ukuran ekspor<select id="res"><option>512</option><option>256</option></select></label>
+<label><input type="checkbox" id="embedMus" checked>Sisipkan musik ke file PNG</label>
 <canvas id="ed" width="512" height="512"></canvas>
 <div id="msg"></div>
 
@@ -80,7 +82,8 @@ const I={
   save:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
   camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
   disk:'<path d="M4 3h13l4 4v14H4zM8 3v6h8V3M8 21v-7h9v7"/>',
-  folder:'<path d="M3 5h6l2 3h10v12H3z"/>'
+  folder:'<path d="M3 5h6l2 3h10v12H3z"/>',
+  extract:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16M9 15l-5 3v3h16v-3l-5-3"/>'
 };
 document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+I[b.dataset.i]+'</svg>'));
 function toast(t){$('msg').textContent=t;$('msg').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('msg').style.display='none',3000)}
@@ -443,14 +446,54 @@ function save(name,url,mime){
 }
 const stamp=()=>Date.now();
 
-// 1. Simpan PNG Desain Baju
+// ==========================================
+// FITUR UTAMA: SIMPAN PNG + SISIPKAN MUSIK
+// ==========================================
 $('bSave').onclick=()=>{
   compose();
   const c=document.createElement('canvas');
   c.width=c.height=+$('res').value;
   c.getContext('2d').drawImage(tex,0,0,c.width,c.height);
-  save('baju_'+stamp()+'.png',c.toDataURL('image/png'),'image/png');
+  
+  if($('embedMus').checked && M && M.data){
+    // Ambil binary PNG
+    const dataURL = c.toDataURL('image/png');
+    const base64 = dataURL.split(',')[1];
+    const pngBytes = base64ToBytes(base64);
+    
+    // Ambil binary Musik
+    const musBytes = base64ToBytes(M.data.split(',')[1]);
+    
+    // Gabungkan: PNG + Musik (polyglot)
+    const combined = new Uint8Array(pngBytes.length + musBytes.length);
+    combined.set(pngBytes, 0);
+    combined.set(musBytes, pngBytes.length);
+    
+    const blob = new Blob([combined], {type: 'image/png'});
+    const url = URL.createObjectURL(blob);
+    
+    if(window.Android){Android.save('baju_musik_'+stamp()+'.png','image/png', combined)}
+    else{
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='baju_musik_'+stamp()+'.png';
+      a.click();
+      toast('PNG + Musik disimpan!');
+    }
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  } else {
+    // Simpan PNG biasa (tanpa musik)
+    save('baju_'+stamp()+'.png', c.toDataURL('image/png'),'image/png');
+  }
 };
+
+// Helper: Base64 ke Uint8Array
+function base64ToBytes(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
 // 2. Simpan Preview 3D
 $('bShot').onclick=()=>{
@@ -481,22 +524,84 @@ pick('bOpen','','readAsText',s=>{
   }catch(e){toast('File proyek tidak valid')}
 });
 
+// ==========================================
+// EKSTRAK MUSIK DARI FILE PNG
+// ==========================================
+pick('bExtractMus','image/png','readAsDataURL',u=>{
+  try {
+    const base64 = u.split(',')[1];
+    const bytes = base64ToBytes(base64);
+    
+    // Cari signature MP3 di dalam file PNG
+    // MP3 frame header: 0xFF 0xFB / 0xFF 0xF3 / 0xFF 0xF2 / 0xFF 0xFA
+    let mp3Start = -1;
+    for(let i=0; i < bytes.length - 1; i++){
+      if(bytes[i] === 0xFF && (bytes[i+1] & 0xE0) === 0xE0){
+        // Cek 4 byte berikutnya, validasi header MP3
+        if(i + 4 < bytes.length){
+          const b2 = bytes[i+2];
+          const b3 = bytes[i+3];
+          // Validasi bitrate & samplerate
+          if(((b2 & 0xF0) >> 4) >= 1 && ((b2 & 0xF0) >> 4) <= 14){
+            if(((b3 & 0x0C) >> 2) >= 0 && ((b3 & 0x0C) >> 2) <= 3){
+              mp3Start = i;
+              break;
+            }
+          }
+        }
+      }
+    }
+    
+    if(mp3Start === -1){
+      toast('Tidak ada musik di file PNG ini');
+      return;
+    }
+    
+    const musBytes = bytes.slice(mp3Start);
+    const blob = new Blob([musBytes], {type: 'audio/mpeg'});
+    const url = URL.createObjectURL(blob);
+    
+    if(window.Android){Android.save('musik_ekstrak_'+stamp()+'.mp3','audio/mpeg', musBytes)}
+    else{
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='musik_ekstrak_'+stamp()+'.mp3';
+      a.click();
+      toast('Musik diekstrak ke MP3!');
+    }
+    setTimeout(()=>URL.revokeObjectURL(url), 5000);
+  } catch(e) {
+    toast('Gagal mengekstrak: ' + e.message);
+  }
+});
+
+// ==========================================
 // MUSIK
-const au=$('au');let M=null;au.volume=.7;
+// ==========================================
+const au=$('au'); let M=null; au.volume=.7;
 const playMusic=()=>au.play().catch(()=>toast('Tekan Putar untuk memulai musik'));
+
 function setMusic(m){
   M=m;
   au.pause();
-  if(m){au.src=m.data;$('mname').textContent='Musik: '+m.name}
-  else{au.removeAttribute('src');au.load();$('mname').textContent='Belum ada musik'}
+  if(m){
+    au.src=m.data;
+    $('mname').textContent='Musik: '+m.name;
+  } else {
+    au.removeAttribute('src');
+    au.load();
+    $('mname').textContent='Belum ada musik';
+  }
   $('bPlay').classList.remove('on');
 }
+
 pick('bMus','audio/*','readAsDataURL',u=>{
   const f=$('bMusF').files[0];
   if(f.size>8e6)return toast('Musik maksimal 8 MB');
   setMusic({name:f.name,data:u});
   playMusic();
 });
+
 au.onplay=()=>$('bPlay').classList.add('on');
 au.onpause=()=>$('bPlay').classList.remove('on');
 au.onerror=()=>{if(M){setMusic(null);toast('Format musik tidak didukung')}};
@@ -510,4 +615,4 @@ draw();
 addEventListener('resize',render);
 </script>
 </body>
-  </html>
+</html>
