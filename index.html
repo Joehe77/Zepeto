@@ -39,6 +39,10 @@ main{flex:1;min-height:0;display:grid}
 #stage{position:relative;aspect-ratio:1;width:100%;max-width:560px;margin:0 auto;border-radius:14px;overflow:hidden;touch-action:none;cursor:crosshair;border:1px solid var(--line);
  background:conic-gradient(#2a3248 25%,#222a3d 0 50%,#2a3248 0 75%,#222a3d 0) 0 0/24px 24px}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stageWrap{position:relative;width:100%;max-width:560px;aspect-ratio:1;margin:0 auto;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line);touch-action:none;flex:none}
+#stage{max-width:none;margin:0;border:0;border-radius:0;transform-origin:0 0}
+.zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.zb button{min-width:36px;height:36px;border-radius:10px;background:rgba(23,30,46,.9);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
 #ov{pointer-events:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
 #tools{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
@@ -75,10 +79,14 @@ nav#bt button.on{color:var(--acc)}
 .opt input{display:none}
 .opt input:checked+span{color:var(--acc)}
 .opt label:has(input:checked){border-color:var(--acc)}
-#expPrev{width:160px;height:160px;border-radius:12px;border:1px solid var(--line);display:block;margin:6px auto;image-rendering:pixelated;
+#expPrev,#adjPrev{width:160px;height:160px;border-radius:12px;border:1px solid var(--line);display:block;margin:6px auto;image-rendering:pixelated;
  background:conic-gradient(#2a3248 25%,#222a3d 0 50%,#2a3248 0 75%,#222a3d 0) 0 0/16px 16px}
 @media(max-width:899px){
  main{grid-template-columns:1fr}
+ #paneEdit{overflow:hidden;padding:8px;gap:8px}
+ #stageWrap{width:min(100%,max(230px,calc(100dvh - 400px)))}
+ #tools{flex:none}
+ #paneEdit>.card{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:16px}
  body[data-pane=edit] #pane3d{display:none}
  body[data-pane=v3d] #paneEdit{display:none}
  .logo span{display:none}
@@ -119,6 +127,9 @@ nav#bt button.on{color:var(--acc)}
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.200 10.800l7.600-3.600M8.200 13.200l7.600 3.600"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+<symbol id="i-gradient" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l12-12M4 10l6-6M10 20l10-10M16 20l4-4"/></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></symbol>
 </defs>
 </svg>
@@ -138,7 +149,10 @@ nav#bt button.on{color:var(--acc)}
 
  <main>
   <section class="pane" id="paneEdit">
-   <div id="stage"><canvas id="ov" width="512" height="512"></canvas></div>
+   <div id="stageWrap">
+    <div id="stage"><canvas id="ov" width="512" height="512"></canvas></div>
+    <div class="zb"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zRst" aria-label="Reset zoom">1×</button></div>
+   </div>
 
    <div id="tools"></div>
 
@@ -149,6 +163,21 @@ nav#bt button.on{color:var(--acc)}
      <label class="f" style="flex:1;min-width:160px">Ukuran <input type="range" id="size" min="2" max="90" value="14"><b id="sizeV" style="color:var(--text);min-width:34px">14</b></label>
     </div>
     <div class="row sw" id="swatches"></div>
+    <div class="row">
+     <label class="f" style="flex:1;min-width:160px">Opasitas <input type="range" id="alpha" min="5" max="100" value="100"><b id="alphaV" style="color:var(--text);min-width:34px">100</b></label>
+    </div>
+    <div class="row ctx" data-for="brush eraser">
+     <button class="tg" id="tSmooth">Penstabil goresan</button>
+     <span class="hint">Garis lebih mulus (agak tertinggal dari jari).</span>
+    </div>
+    <div class="row ctx" data-for="grad">
+     <label class="f">Bentuk <select id="gradKind"><option value="linear">Lurus</option><option value="radial">Bulat</option></select></label>
+     <span class="hint">Seret di kanvas: Warna → Warna 2.</span>
+    </div>
+    <div class="row ctx" data-for="bucket">
+     <label class="f" style="flex:1;min-width:160px">Toleransi <input type="range" id="tol" min="0" max="100" value="24"></label>
+     <span class="hint">Ketuk bagian yang mau diwarnai. Berhenti di garis gambar dan tepi baju.</span>
+    </div>
 
     <div class="row ctx" data-for="fill">
      <label class="f">Pola <select id="pattern">
@@ -175,6 +204,13 @@ nav#bt button.on{color:var(--acc)}
     </div>
 
     <div class="row">
+     <button class="tg" id="symL"><svg class="ic" style="width:18px;height:18px"><use href="#i-mirror"/></svg>Salin kiri → kanan</button>
+     <button class="tg" id="symR"><svg class="ic" style="width:18px;height:18px"><use href="#i-mirror"/></svg>Salin kanan → kiri</button>
+     <button class="tg" id="tFx"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Efek &amp; proyek</button>
+     <button class="tg" id="tAdj"><svg class="ic" style="width:18px;height:18px"><use href="#i-drop"/></svg>Sesuaikan warna</button>
+    </div>
+
+    <div class="row">
      <button class="tg" id="tTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template pemandu</button>
      <button class="tg" id="tTplX" hidden>Hapus pemandu</button>
      <button class="tg on" id="tLock" hidden><svg class="ic" style="width:18px;height:18px"><use href="#i-lock"/></svg>Kunci di dalam baju</button>
@@ -193,7 +229,7 @@ nav#bt button.on{color:var(--acc)}
     <button class="chip" id="pMode"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Mode: 3D</button>
     <button class="chip on" id="pTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template</button>
     <button class="chip" id="pBg" hidden><svg class="ic" style="width:18px;height:18px"><use href="#i-grid"/></svg>Latar: gelap</button>
-    <span id="p3b"><button class="chip" id="vFront">Depan</button><button class="chip" id="vBack">Belakang</button><button class="chip on" id="vAuto"><svg class="ic" style="width:18px;height:18px"><use href="#i-rotate"/></svg>Putar</button></span>
+    <span id="p3b"><button class="chip" id="vFront">Depan</button><button class="chip" id="vBack">Belakang</button><button class="chip" id="pGlb"><svg class="ic" style="width:18px;height:18px"><use href="#i-download"/></svg>GLB</button><button class="chip on" id="vAuto"><svg class="ic" style="width:18px;height:18px"><use href="#i-rotate"/></svg>Putar</button></span>
    </div>
   </section>
  </main>
@@ -207,6 +243,7 @@ nav#bt button.on{color:var(--acc)}
 <div id="toast"></div>
 <input type="file" id="fImg" accept="image/*" class="vh">
 <input type="file" id="fTpl" accept="image/*" class="vh">
+<input type="file" id="fProj" accept=".json,application/json" class="vh">
 
 <!-- Sheet: Ekspor -->
 <div class="shade" id="shExport" hidden>
@@ -226,6 +263,41 @@ nav#bt button.on{color:var(--acc)}
  </div>
 </div>
 
+<!-- Sheet: Sesuaikan warna -->
+<div class="shade" id="shAdj" hidden>
+ <div class="sheet">
+  <h2>Sesuaikan warna <button class="hbtn" data-close><svg class="ic"><use href="#i-close"/></svg></button></h2>
+  <canvas id="adjPrev" width="160" height="160"></canvas>
+  <div class="row"><label class="f" style="flex:1">Rona <input type="range" id="aH" min="-180" max="180" value="0"></label></div>
+  <div class="row"><label class="f" style="flex:1">Saturasi <input type="range" id="aS" min="-100" max="100" value="0"></label></div>
+  <div class="row"><label class="f" style="flex:1">Terang <input type="range" id="aL" min="-100" max="100" value="0"></label></div>
+  <div class="row" style="justify-content:center;margin-top:12px">
+   <button class="btn" id="adjReset">Setel ulang</button>
+   <button class="btn pri" id="adjOk">Terapkan</button>
+  </div>
+ </div>
+</div>
+
+<!-- Sheet: Efek & proyek -->
+<div class="shade" id="shFx" hidden>
+ <div class="sheet">
+  <h2>Efek &amp; proyek <button class="hbtn" data-close><svg class="ic"><use href="#i-close"/></svg></button></h2>
+  <b>Tepi &amp; jahitan</b>
+  <div class="hint">Otomatis mengikuti siluet baju (perlu Template pemandu). Memakai Warna utama.</div>
+  <div class="row"><select id="fxK"><option value="tepi">Tepi tebal (kerah/ujung)</option><option value="jahit">Jahitan putus-putus</option></select>
+   <label class="f" style="flex:1;min-width:130px">Lebar <input type="range" id="fxW" min="2" max="40" value="12"></label>
+   <button class="btn" id="fxEdge">Terapkan</button></div>
+  <b style="display:block;margin-top:14px">Tekstur kain</b>
+  <div class="hint">Menambah serat pada warna yang sudah digambar.</div>
+  <div class="row"><select id="fxT"><option value="kanvas">Kanvas</option><option value="jeans">Jeans</option><option value="rib">Rajut / rib</option><option value="halus">Butiran halus</option></select>
+   <label class="f" style="flex:1;min-width:130px">Kekuatan <input type="range" id="fxS" min="5" max="100" value="40"></label>
+   <button class="btn" id="fxTex">Terapkan</button></div>
+  <b style="display:block;margin-top:14px">Proyek</b>
+  <div class="hint">Simpan dua kanvas (atasan &amp; bawahan) ke file, buka lagi kapan saja. Template pemandu tidak ikut tersimpan.</div>
+  <div class="row"><button class="btn" id="fxSave"><svg class="ic"><use href="#i-download"/></svg>Simpan proyek</button><button class="btn" id="fxLoad"><svg class="ic"><use href="#i-upload"/></svg>Buka proyek</button></div>
+ </div>
+</div>
+
 <!-- Sheet: Panduan -->
 <div class="shade" id="shGuide" hidden>
  <div class="sheet">
@@ -238,6 +310,15 @@ nav#bt button.on{color:var(--acc)}
    <li>Upload PNG itu di Template Editor, pastikan tidak ada error di preview Zepeto, klik OK di kanan atas, lalu isi detail item.</li>
   </ol>
   <div class="note"><b>Batasan:</b> preview 2D/3D di app ini hanya perkiraan bentuk baju, bukan tampilan di karakter Zepeto. Cek hasil akhir di Character Preview Zepeto setelah mengunggah. App ini menghasilkan tekstur PNG untuk Template Editor (2D), bukan file <code>.zepeto</code>. Item 3D penuh membutuhkan Blender dan Unity.</div>
+  <h2 style="margin-top:16px;font-size:15px">Menuju file .zepeto (3D)</h2>
+  <div class="hint">File <code>.zepeto</code> hanya dibuat di Unity lewat plugin ZEPETO Studio, dari model FBX berkerangka + tekstur PNG. Tidak bisa dibuat langsung dari aplikasi ini.</div>
+  <ol>
+   <li>Ekspor <b>PNG</b> tekstur dari app ini, dan <b>GLB</b> dari Preview 3D (tombol GLB) sebagai acuan bentuk. GLB-nya gembung dan belum berkerangka.</li>
+   <li>Di <b>Blender</b>, pakai Creator Base Set resmi ZEPETO. Modelkan baju di atas tubuh dasar, atur UV, pasang bobot kerangka dari base set (maks 100 bone) dan mask.</li>
+   <li>Ekspor satu <b>FBX</b> berisi item, mask, dan armature. Dari Blender, atur skala 0.01 dan rotasi X 90 sebelum ekspor.</li>
+   <li>Di <b>Unity 2020.3.9</b> (proyek ZEPETO Studio): taruh FBX + PNG di Assets, klik kanan FBX &gt; ZEPETO Studio &gt; <b>Convert to ZEPETO style</b>, cek di Character Preview.</li>
+   <li>Klik kanan prefab &gt; ZEPETO Studio &gt; <b>Export as .ZEPETO</b>, lalu unggah ke ZEPETO Studio.</li>
+  </ol>
  </div>
 </div>
 
@@ -282,7 +363,7 @@ for(const k in T){
 
 /* ---------- State ---------- */
 let cur='top', tool='brush', color1='#2b6cff', color2='#ffffff', size=14, pattern='solid';
-let mirror=false, lock=true, outline=false, showUV=false, sticker=null, ovAlpha=1;
+let alpha=1, smooth=false, mirror=false, lock=true, outline=false, showUV=false, sticker=null, ovAlpha=1;
 const ovImg={top:null,bottom:null};
 const S={};
 const stage=$('#stage'), ov=$('#ov'), ovx=ov.getContext('2d');
@@ -325,7 +406,7 @@ const tmpc=document.createElement('canvas');tmpc.width=tmpc.height=N;const tmpx=
 function paint(s,fn,erase,replace){
   const sh=SH[cur],x=s.x;
   if(!lock||!sh||erase){x.save();if(lock)x.clip(T[cur].clip);fn(x);x.restore();return}
-  tmpx.clearRect(0,0,N,N);tmpx.save();fn(tmpx);tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();
+  tmpx.clearRect(0,0,N,N);tmpx.save();fn(tmpx);tmpx.globalAlpha=1;tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();
   x.save();
   if(replace){x.globalCompositeOperation='destination-out';x.drawImage(sh.mc,0,0);x.globalCompositeOperation='source-over'}
   x.drawImage(tmpc,0,0);x.restore();
@@ -345,6 +426,11 @@ function seg(s,a,b){
 }
 function shape(s,a,b){
   paint(s,x=>{
+    x.globalAlpha=alpha;
+    if(tool==='grad'){
+      const len=Math.hypot(b.x-a.x,b.y-a.y)||1,g=$('#gradKind').value==='radial'?x.createRadialGradient(a.x,a.y,0,a.x,a.y,len):x.createLinearGradient(a.x,a.y,b.x,b.y);
+      g.addColorStop(0,color1);g.addColorStop(1,color2);x.fillStyle=g;x.fillRect(0,0,N,N);return;
+    }
     x.fillStyle=x.strokeStyle=color1;x.lineCap='round';
     x.lineWidth=tool==='line'?Math.max(2,size):Math.max(2,size/4);
     x.beginPath();
@@ -374,13 +460,107 @@ function fillRegion(s,r){
 function stampText(s,p){
   const px=Math.max(10,size*2);
   paint(s,x=>{
-    x.font=`800 ${px}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=color1;
+    x.globalAlpha=alpha;x.font=`800 ${px}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=color1;
     x.fillText($('#txt').value||'A',p.x,p.y);
   });
 }
 function stampImg(s,p){
   const w=Math.max(8,size*4),h=w*sticker.naturalHeight/sticker.naturalWidth;
-  paint(s,x=>x.drawImage(sticker,p.x-w/2,p.y-h/2,w,h));
+  paint(s,x=>{x.globalAlpha=alpha;x.drawImage(sticker,p.x-w/2,p.y-h/2,w,h)});
+}
+/* goresan dengan opasitas: satu path utuh digambar ulang tiap gerakan, jadi tidak menumpuk gelap */
+function strokeA(s,d){
+  const er=tool==='eraser';
+  paint(s,x=>{
+    x.globalAlpha=alpha;x.lineCap=x.lineJoin='round';x.lineWidth=size;
+    if(er){x.globalCompositeOperation='destination-out';x.strokeStyle='#000'}else x.strokeStyle=color1;
+    [d.pts,d.mp].forEach(P=>{if(!P||!P.length)return;x.beginPath();x.moveTo(P[0].x,P[0].y);for(let i=1;i<P.length;i++)x.lineTo(P[i].x,P[i].y);const l=P[P.length-1];x.lineTo(l.x+.01,l.y);x.stroke()});
+  },er);
+}
+/* ember: isi wilayah yang tersambung dengan warna serupa, tidak keluar dari baju, 1px ke bawah garis agar tepi halus */
+function bucket(s,p){
+  const px=Math.max(0,Math.min(N-1,p.x|0)),py=Math.max(0,Math.min(N-1,p.y|0)),sh=lock?SH[cur]:null;
+  if(sh&&!sh.m[py*N+px])return toast('Ketuk di dalam area baju');
+  const im=s.x.getImageData(0,0,N,N),d=im.data,n=N*N,o=(py*N+px)*4,T=+$('#tol').value*2.55;
+  const r0=d[o],g0=d[o+1],b0=d[o+2],a0=d[o+3];
+  const ok=i=>(!sh||sh.m[i])&&Math.abs(d[i*4]-r0)<=T&&Math.abs(d[i*4+1]-g0)<=T&&Math.abs(d[i*4+2]-b0)<=T&&Math.abs(d[i*4+3]-a0)<=T;
+  const sel=new Uint8Array(n),st=new Int32Array(n);let sp=0;
+  const push=i=>{if(!sel[i]&&ok(i)){sel[i]=1;st[sp++]=i}};
+  push(py*N+px);
+  while(sp){const i=st[--sp],x=i%N;if(x>0)push(i-1);if(x<N-1)push(i+1);if(i>=N)push(i-N);if(i<n-N)push(i+N)}
+  const c=color1,cr=parseInt(c.slice(1,3),16),cg=parseInt(c.slice(3,5),16),cb=parseInt(c.slice(5,7),16);
+  const ring=new Uint8Array(n);
+  for(let i=0;i<n;i++)if(sel[i]){
+    const x=i%N,y=(i/N)|0;
+    for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const xx=x+a,yy=y+b;if(xx>=0&&yy>=0&&xx<N&&yy<N){const j=yy*N+xx;if(!sel[j]&&(!sh||sh.m[j]))ring[j]=1}}
+  }
+  snap();
+  for(let i=0;i<n;i++){
+    const q=i*4;
+    if(sel[i]){d[q]=cr;d[q+1]=cg;d[q+2]=cb;d[q+3]=255}
+    else if(ring[i]){const ea=d[q+3]/255;d[q]=d[q]*ea+cr*(1-ea);d[q+1]=d[q+1]*ea+cg*(1-ea);d[q+2]=d[q+2]*ea+cb*(1-ea);d[q+3]=255}
+  }
+  s.x.putImageData(im,0,0);changed();
+}
+/* salin satu sisi ke sisi lain (cermin) terhadap garis tengah baju */
+function symmetrize(dir){
+  const s=S[cur],sh=SH[cur],cx=sh?(sh.bb.x0+sh.bb.x1)/2:N/2;
+  snap();
+  tmpx.clearRect(0,0,N,N);tmpx.save();tmpx.translate(2*cx,0);tmpx.scale(-1,1);tmpx.drawImage(s.c,0,0);tmpx.restore();
+  if(dir>0){tmpx.clearRect(0,0,cx,N);s.x.clearRect(cx,0,N-cx,N)}
+  else{tmpx.clearRect(cx,0,N-cx,N);s.x.clearRect(0,0,cx,N)}
+  if(sh&&lock){tmpx.save();tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore()}
+  s.x.drawImage(tmpc,0,0);changed();toast(dir>0?'Sisi kiri disalin ke kanan':'Sisi kanan disalin ke kiri');
+}
+/* rona / saturasi / terang */
+function adjustPx(d,hs,ss,ls){
+  const h2=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+  for(let i=0;i<d.length;i+=4){
+    if(!d[i+3])continue;
+    const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let l=(mx+mn)/2,h=0,sa=0;
+    if(mx!==mn){const dd=mx-mn;sa=l>.5?dd/(2-mx-mn):dd/(mx+mn);h=mx===r?(g-b)/dd+(g<b?6:0):mx===g?(b-r)/dd+2:(r-g)/dd+4;h/=6}
+    h=((h+hs/360)%1+1)%1;sa=ss>=0?sa+(1-sa)*ss/100:sa*(1+ss/100);l=ls>=0?l+(1-l)*ls/100:l*(1+ls/100);
+    if(!sa){d[i]=d[i+1]=d[i+2]=Math.round(l*255)}
+    else{const q=l<.5?l*(1+sa):l+sa-l*sa,p=2*l-q;d[i]=Math.round(h2(p,q,h+1/3)*255);d[i+1]=Math.round(h2(p,q,h)*255);d[i+2]=Math.round(h2(p,q,h-1/3)*255)}
+  }
+}
+/* jarak tiap piksel baju ke tepi siluet */
+function distMap(m){
+  const BIG=1e6,dt=new Float32Array(N*N);
+  for(let i=0;i<dt.length;i++)dt[i]=m[i]?BIG:0;
+  const at=(x,y)=>(x<0||y<0||x>=N||y>=N)?0:dt[y*N+x];
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(dt[i])dt[i]=Math.min(dt[i],at(x-1,y)+1,at(x,y-1)+1,at(x-1,y-1)+1.414,at(x+1,y-1)+1.414)}
+  for(let y=N-1;y>=0;y--)for(let x=N-1;x>=0;x--){const i=y*N+x;if(dt[i])dt[i]=Math.min(dt[i],at(x+1,y)+1,at(x,y+1)+1,at(x+1,y+1)+1.414,at(x-1,y+1)+1.414)}
+  return dt;
+}
+function fxEdge(){
+  const sh=SH[cur];if(!sh)return toast('Pasang Template pemandu dulu');
+  if(!sh.dist)sh.dist=distMap(sh.m);
+  const w=+$('#fxW').value,kind=$('#fxK').value,s=S[cur],im=s.x.getImageData(0,0,N,N),d=im.data,dist=sh.dist;
+  const cr=parseInt(color1.slice(1,3),16),cg=parseInt(color1.slice(3,5),16),cb=parseInt(color1.slice(5,7),16);
+  snap();
+  for(let i=0;i<N*N;i++){
+    if(!sh.m[i])continue;const t=dist[i];let on=false;
+    if(kind==='tepi')on=t<=w;
+    else if(Math.abs(t-w)<=1.1){const x=i%N,y=(i/N)|0;on=((x>>2)+2*(y>>2))%5<3}
+    if(on){const q=i*4;d[q]=cr;d[q+1]=cg;d[q+2]=cb;d[q+3]=255}
+  }
+  s.x.putImageData(im,0,0);changed();$('#shFx').hidden=true;toast(kind==='tepi'?'Tepi ditambahkan':'Jahitan ditambahkan');
+}
+function fxTex(){
+  const kind=$('#fxT').value,k=+$('#fxS').value/100*.3,s=S[cur],im=s.x.getImageData(0,0,N,N),d=im.data;
+  snap();
+  for(let i=0;i<N*N;i++){
+    const q=i*4;if(!d[q+3])continue;const x=i%N,y=(i/N)|0;
+    let nz=(Math.sin(x*12.9898+y*78.233)*43758.5453)%1;if(nz<0)nz+=1;const noise=nz*2-1;
+    let f;
+    if(kind==='kanvas')f=(((x>>1)^(y>>1))&1?1:-1)*.6+noise*.4;
+    else if(kind==='jeans')f=(((x+y)>>1)&1?1:-1)*.7+noise*.3;
+    else if(kind==='rib')f=((x&3)<2?1:-1)*.6+noise*.4;
+    else f=noise;
+    const m=1+f*k;d[q]*=m;d[q+1]*=m;d[q+2]*=m;
+  }
+  s.x.putImageData(im,0,0);changed();$('#shFx').hidden=true;toast('Tekstur kain diterapkan');
 }
 function pick(p){
   const d=S[cur].x.getImageData(Math.max(0,Math.min(N-1,p.x|0)),Math.max(0,Math.min(N-1,p.y|0)),1,1).data;
@@ -388,16 +568,41 @@ function pick(p){
   color1=hex(d[0],d[1],d[2]);$('#c1').value=color1;toast('Warna diambil '+color1);
 }
 
-/* ---------- Input pointer ---------- */
+/* ---------- Input pointer, zoom & geser ---------- */
 let drag=null;
 const pt=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*N/r.width,y:(e.clientY-r.top)*N/r.height}};
+const wrap=$('#stageWrap'),tps=new Map();let pin=null,zoom=1,panX=0,panY=0;
+function applyZoom(){
+  const w=wrap.clientWidth;zoom=Math.max(1,Math.min(6,zoom));
+  panX=Math.max(w*(1-zoom),Math.min(0,panX));panY=Math.max(w*(1-zoom),Math.min(0,panY));
+  stage.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  $('#zRst').textContent=(Math.round(zoom*10)/10)+'×';
+}
+function zoomAt(cx,cy,z2){z2=Math.max(1,Math.min(6,z2));const k=z2/zoom;panX=cx-(cx-panX)*k;panY=cy-(cy-panY)*k;zoom=z2;applyZoom()}
+$('#zIn').onclick=()=>{const w=wrap.clientWidth;zoomAt(w/2,w/2,zoom*1.4)};
+$('#zOut').onclick=()=>{const w=wrap.clientWidth;zoomAt(w/2,w/2,zoom/1.4)};
+$('#zRst').onclick=()=>{zoom=1;panX=panY=0;applyZoom()};
+wrap.addEventListener('wheel',e=>{e.preventDefault();const r=wrap.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,zoom*(e.deltaY<0?1.15:1/1.15))},{passive:false});
+addEventListener('resize',applyZoom);
+
 stage.addEventListener('pointerdown',e=>{
   if(e.button>0)return; e.preventDefault(); stage.setPointerCapture(e.pointerId);
+  tps.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(tps.size===2){ /* dua jari: batalkan goresan yang baru mulai, lalu cubit untuk zoom / geser */
+    if(drag&&drag.draw){const s=S[cur];if(s.hist.length)s.x.putImageData(s.hist.pop(),0,0);changed()}
+    drag=null;const [a,b]=[...tps.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};return;
+  }
+  if(tps.size>2)return;
   const p=pt(e), s=S[cur]; drag={p0:p,last:p};
   switch(tool){
+    case 'hand': drag.hand={x:e.clientX,y:e.clientY,px:panX,py:panY}; break;
     case 'brush': case 'eraser':
-      snap(); seg(s,p,p); if(mirror){const m=mir(p);if(m)seg(s,m,m)} changed(); break;
-    case 'line': case 'rect': case 'circle': snap(); break;
+      drag.draw=1; drag.sm=p; snap();
+      if(alpha<1){drag.pts=[p];if(mirror){const m=mir(p);if(m)drag.mp=[m]}strokeA(s,drag)}
+      else{seg(s,p,p); if(mirror){const m=mir(p);if(m)seg(s,m,m)}}
+      changed(); break;
+    case 'line': case 'rect': case 'circle': case 'grad': drag.draw=1; snap(); break;
+    case 'bucket': bucket(s,p); drag=null; break;
     case 'fill': {const r=regionAt(p); if(!r)toast('Ketuk di dalam area UV'); else if(!inShape(p))toast('Ketuk di dalam area baju'); else{snap();fillRegion(s,r);changed()} drag=null; break}
     case 'pick': pick(p); drag=null; break;
     case 'text': snap(); stampText(s,p); changed(); drag=null; break;
@@ -405,16 +610,30 @@ stage.addEventListener('pointerdown',e=>{
   }
 });
 stage.addEventListener('pointermove',e=>{
-  if(!drag)return; const p=pt(e), s=S[cur];
+  const q=tps.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY}
+  if(pin&&tps.size===2){
+    const [a,b]=[...tps.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,r=wrap.getBoundingClientRect();
+    panX+=mx-pin.mx;panY+=my-pin.my;zoomAt(mx-r.left,my-r.top,zoom*d/pin.d);
+    pin.d=d;pin.mx=mx;pin.my=my;return;
+  }
+  if(!drag)return;
+  if(drag.hand){panX=drag.hand.px+e.clientX-drag.hand.x;panY=drag.hand.py+e.clientY-drag.hand.y;applyZoom();return}
+  let p=pt(e); const s=S[cur];
+  if(smooth&&(tool==='brush'||tool==='eraser')){const m=drag.sm||drag.last;p={x:m.x+(p.x-m.x)*.35,y:m.y+(p.y-m.y)*.35};drag.sm=p}
   if(tool==='brush'||tool==='eraser'){
-    seg(s,drag.last,p);
-    if(mirror){const a=mir(drag.last),b=mir(p);if(a&&b)seg(s,a,b)}
-    drag.last=p; changed();
-  }else if(tool==='line'||tool==='rect'||tool==='circle'){
+    if(alpha<1){
+      drag.pts.push(p);if(drag.mp){const m=mir(p);if(m)drag.mp.push(m)}
+      s.x.putImageData(s.hist[s.hist.length-1],0,0);strokeA(s,drag);changed();
+    }else{
+      seg(s,drag.last,p);
+      if(mirror){const a=mir(drag.last),b=mir(p);if(a&&b)seg(s,a,b)}
+      drag.last=p; changed();
+    }
+  }else if(tool==='line'||tool==='rect'||tool==='circle'||tool==='grad'){
     s.x.putImageData(s.hist[s.hist.length-1],0,0); shape(s,drag.p0,p); changed();
   }
 });
-const endDrag=()=>{drag=null};
+const endDrag=e=>{tps.delete(e.pointerId);if(tps.size<2)pin=null;drag=null};
 stage.addEventListener('pointerup',endDrag);
 stage.addEventListener('pointercancel',endDrag);
 
@@ -484,11 +703,11 @@ function buildShape(k){
 }
 
 /* ---------- UI ---------- */
-const TOOLS=[['brush','Kuas'],['eraser','Hapus'],['fill','Isi area'],['pick','Pipet'],['line','Garis'],['rect','Kotak'],['circle','Lingkaran'],['text','Teks'],['sticker','Gambar']];
-const ICON={brush:'brush',eraser:'eraser',fill:'fill',pick:'pick',line:'line',rect:'rect',circle:'circle',text:'text',sticker:'image'};
+const TOOLS=[['brush','Kuas'],['eraser','Hapus'],['bucket','Ember'],['grad','Gradasi'],['fill','Isi area'],['pick','Pipet'],['line','Garis'],['rect','Kotak'],['circle','Lingkaran'],['text','Teks'],['sticker','Gambar'],['hand','Geser']];
+const ICON={brush:'brush',eraser:'eraser',fill:'fill',pick:'pick',line:'line',rect:'rect',circle:'circle',text:'text',sticker:'image',bucket:'drop',hand:'hand',grad:'gradient'};
 $('#tools').innerHTML=TOOLS.map(([id,l])=>`<button class="tool${id===tool?' on':''}" data-t="${id}"><svg class="ic"><use href="#i-${ICON[id]}"/></svg>${l}</button>`).join('');
 function setTool(t){
-  tool=t; $$('#tools .tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  tool=t; stage.style.cursor=t==='hand'?'grab':'crosshair'; $$('#tools .tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $$('.ctx').forEach(el=>el.style.display=el.dataset.for.split(' ').includes(t)?'flex':'none');
 }
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.t)});
@@ -500,6 +719,46 @@ $('#swatches').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#c1').oninput=e=>color1=e.target.value; $('#c2').oninput=e=>color2=e.target.value;
 $('#size').oninput=e=>{size=+e.target.value;$('#sizeV').textContent=size};
 $('#pattern').onchange=e=>pattern=e.target.value;
+$('#alpha').oninput=e=>{alpha=e.target.value/100;$('#alphaV').textContent=e.target.value};
+$('#symL').onclick=()=>symmetrize(1);$('#symR').onclick=()=>symmetrize(-1);
+/* Sesuaikan warna: pratinjau kecil, diterapkan ke seluruh kanvas saat Terapkan */
+const adjP=$('#adjPrev'),adjX=adjP.getContext('2d',{willReadFrequently:true});let adjBase=null;
+function adjRefresh(){
+  if(!adjBase)return;const im=new ImageData(new Uint8ClampedArray(adjBase.data),160,160);
+  adjustPx(im.data,+$('#aH').value,+$('#aS').value,+$('#aL').value);adjX.putImageData(im,0,0);
+}
+$('#tAdj').onclick=()=>{
+  const t=document.createElement('canvas');t.width=t.height=160;const g=t.getContext('2d',{willReadFrequently:true});
+  g.drawImage(S[cur].c,0,0,160,160);adjBase=g.getImageData(0,0,160,160);
+  ['#aH','#aS','#aL'].forEach(i=>$(i).value=0);adjRefresh();$('#shAdj').hidden=false;
+};
+['#aH','#aS','#aL'].forEach(i=>$(i).oninput=adjRefresh);
+$('#adjReset').onclick=()=>{['#aH','#aS','#aL'].forEach(i=>$(i).value=0);adjRefresh()};
+$('#adjOk').onclick=()=>{
+  const s=S[cur];snap();const im=s.x.getImageData(0,0,N,N);adjustPx(im.data,+$('#aH').value,+$('#aS').value,+$('#aL').value);
+  s.x.putImageData(im,0,0);changed();$('#shAdj').hidden=true;toast('Warna disesuaikan');
+};
+$('#tFx').onclick=()=>$('#shFx').hidden=false;
+$('#fxEdge').onclick=fxEdge;$('#fxTex').onclick=fxTex;
+$('#fxSave').onclick=()=>{
+  const o={v:1,app:'baju3d'};for(const k in S)o[k]=S[k].c.toDataURL('image/png');
+  const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='baju3d-proyek.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Proyek disimpan');
+};
+$('#fxLoad').onclick=()=>$('#fProj').click();
+$('#fProj').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());if(o.app!=='baju3d')throw 0;
+    for(const k of ['top','bottom']){
+      if(!o[k])continue;const im=new Image();im.src=o[k];await im.decode();const s=S[k];
+      s.hist.push(s.x.getImageData(0,0,N,N));if(s.hist.length>25)s.hist.shift();s.redo.length=0;
+      s.x.clearRect(0,0,N,N);s.x.drawImage(im,0,0,N,N);s.dirty3=true;
+    }
+    changed();$('#shFx').hidden=true;toast('Proyek dibuka');
+  }catch(err){toast('File proyek tidak valid')}
+};
 $('#fillAll').onclick=()=>{snap();T[cur].regs.forEach(r=>fillRegion(S[cur],r));changed()};
 
 const flip=(id,get,set)=>{const b=$(id);b.onclick=()=>{const v=!get();set(v);b.classList.toggle('on',v)}};
@@ -507,6 +766,7 @@ flip('#tMirror',()=>mirror,v=>{mirror=v;if(v)toast('Cermin aktif: lengan/kaki ka
 flip('#tGrid',()=>showUV,v=>{showUV=v;drawOverlay();if(v&&!SH[cur])toast('Pasang Template pemandu agar grid mengikuti bentuk baju')});
 flip('#tLock',()=>lock,v=>{lock=v;toast(v?'Warna dikunci di dalam baju':'Warna boleh keluar garis')});
 flip('#tOutline',()=>outline,v=>outline=v);
+flip('#tSmooth',()=>smooth,v=>smooth=v);
 
 $('#pickImg').onclick=()=>{toast('Membuka pemilih file...');$('#fImg').click()};
 $('#fImg').onchange=e=>{
@@ -646,7 +906,7 @@ const M4={
 };
 
 /* --- bentuk 3D dari siluet gambar --- */
-var bgKey=null,bgMask=null;
+var bgKey=null,bgMask=null,lastGeom=null;
 const GR=110;
 function buildShapeMesh(){
   compose(true);
@@ -702,8 +962,42 @@ function buildShapeMesh(){
   const idx=[];
   for(let side=0;side<2;side++){const off=side*V*V;
     for(let cy=0;cy<GR;cy++)for(let cx=0;cx<GR;cx++)if(mask[cy*GR+cx]){const a=off+cy*V+cx;idx.push(a,a+1,a+V+1,a,a+V+1,a+V)}}
-  shapeM=upload({v,i:idx},shapeM);
+  lastGeom={v,i:idx};shapeM=upload({v,i:idx},shapeM);
 }
+
+/* --- Ekspor GLB: bentuk 3D + tekstur dalam satu file (untuk Blender) --- */
+async function exportGLB(){
+  if(!gl)return toast('Ekspor 3D butuh WebGL');
+  if(!ovImg[cur])return toast('Pasang Template pemandu dulu, bentuk 3D mengikuti siluetnya');
+  buildShapeMesh();compose(false);
+  const g=lastGeom;if(!g||!g.i.length)return toast('Bentuk 3D kosong');
+  const map=new Int32Array(g.v.length/8).fill(-1),pos=[],nor=[],uv=[],ind=new Uint16Array(g.i.length);let n=0;
+  for(let k=0;k<g.i.length;k++){const o=g.i[k];if(map[o]<0){map[o]=n++;const b=o*8;pos.push(g.v[b],g.v[b+1],g.v[b+2]);nor.push(g.v[b+3],g.v[b+4],g.v[b+5]);uv.push(g.v[b+6],g.v[b+7])}ind[k]=map[o]}
+  const png=await new Promise(r=>cmp.toBlob(r,'image/png')).then(b=>b.arrayBuffer());
+  const pad=x=>(x+3)&~3,iLen=ind.byteLength,o1=pad(iLen),o2=o1+n*12,o3=o2+n*12,o4=o3+n*8,total=pad(o4+png.byteLength);
+  const bin=new ArrayBuffer(total);
+  new Uint16Array(bin,0,ind.length).set(ind);
+  new Float32Array(bin,o1,n*3).set(pos);new Float32Array(bin,o2,n*3).set(nor);new Float32Array(bin,o3,n*2).set(uv);
+  new Uint8Array(bin,o4,png.byteLength).set(new Uint8Array(png));
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<n;i++)for(let a=0;a<3;a++){const q=pos[i*3+a];if(q<mn[a])mn[a]=q;if(q>mx[a])mx[a]=q}
+  const name='baju-'+T[cur].name.toLowerCase();
+  const json={asset:{version:'2.0',generator:'Baju3D Studio'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name}],
+    meshes:[{name,primitives:[{attributes:{POSITION:1,NORMAL:2,TEXCOORD_0:3},indices:0,material:0}]}],
+    materials:[{name:name+'_mat',pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:1},doubleSided:true,alphaMode:'MASK',alphaCutoff:.1}],
+    textures:[{source:0,sampler:0}],images:[{bufferView:4,mimeType:'image/png'}],
+    samplers:[{magFilter:9729,minFilter:9729,wrapS:33071,wrapT:33071}],buffers:[{byteLength:total}],
+    bufferViews:[{buffer:0,byteOffset:0,byteLength:iLen,target:34963},{buffer:0,byteOffset:o1,byteLength:n*12,target:34962},{buffer:0,byteOffset:o2,byteLength:n*12,target:34962},{buffer:0,byteOffset:o3,byteLength:n*8,target:34962},{buffer:0,byteOffset:o4,byteLength:png.byteLength}],
+    accessors:[{bufferView:0,componentType:5123,count:ind.length,type:'SCALAR'},{bufferView:1,componentType:5126,count:n,type:'VEC3',min:mn,max:mx},{bufferView:2,componentType:5126,count:n,type:'VEC3'},{bufferView:3,componentType:5126,count:n,type:'VEC2'}]};
+  let js=new TextEncoder().encode(JSON.stringify(json));const jl=pad(js.length),len=12+8+jl+8+total;
+  const out=new Uint8Array(len),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,len,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.fill(32,20,20+jl);out.set(js,20);
+  const bo=20+jl;dv.setUint32(bo,total,true);dv.setUint32(bo+4,0x004E4942,true);out.set(new Uint8Array(bin),bo+8);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'model/gltf-binary'}));a.download=name+'-3d.glb';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('GLB diunduh');
+}
+$('#pGlb').onclick=exportGLB;
 
 /* --- WebGL --- */
 let prog,loc={},shapeM=null,floorM=null,tex=null,lastShape=-1e9;
