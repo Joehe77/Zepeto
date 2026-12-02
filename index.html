@@ -30,8 +30,8 @@ main{flex:1;min-height:0;display:grid}
 #pane3d{position:relative;background:radial-gradient(circle at 50% 35%,#1f2a44,#0f1420 70%)}
 #pv,#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gl{touch-action:none;cursor:grab}
-.dotc{width:10px;height:10px;border-radius:50%;flex:none}
-#pvEmpty{position:absolute;left:0;right:0;top:12px;text-align:center;padding:0 24px;color:var(--muted);font-size:12px;pointer-events:none}
+#p3t{position:absolute;left:14px;right:14px;top:10px;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-weight:600;background:rgba(23,30,46,.85);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+#pvEmpty{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;padding:0 24px;color:var(--muted);font-size:12px;pointer-events:none}
 .v3btns{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .v3btns>span{display:contents}
 .chip{display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(23,30,46,.9);border:1px solid var(--line);border-radius:999px;font-weight:600}
@@ -173,11 +173,7 @@ nav#bt button.on{color:var(--acc)}
      <button class="tg" id="tMirror"><svg class="ic" style="width:18px;height:18px"><use href="#i-mirror"/></svg>Cermin kiri-kanan</button>
      <button class="tg" id="tGrid"><svg class="ic" style="width:18px;height:18px"><use href="#i-grid"/></svg>Grid bantu</button>
     </div>
-    <div class="row">
-     <button class="tg" id="tArea"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Atur area 3D</button>
-     <span class="hint" id="areaHint" hidden>Pilih bagian, lalu seret di kanvas untuk menandai posisinya di template. Menggambar dimatikan selama mode ini.</span>
-    </div>
-    <div class="row" id="areaChips" hidden></div>
+
     <div class="row">
      <button class="tg" id="tTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template pemandu</button>
      <button class="tg" id="tTplX" hidden>Hapus pemandu</button>
@@ -190,7 +186,8 @@ nav#bt button.on{color:var(--acc)}
   <section class="pane" id="pane3d">
    <canvas id="pv" hidden></canvas>
    <canvas id="gl"></canvas>
-   <div id="pvEmpty">Belum ada gambar. Impor template atau mulai menggambar, hasilnya tampil di sini.</div>
+   <label id="p3t">Tebal <input type="range" id="thick" min="5" max="70" value="28"></label>
+   <div id="pvEmpty">Belum ada gambar. Impor gambar baju (PNG berlatar transparan paling bagus) atau mulai menggambar.</div>
    <div class="v3btns">
     <button class="chip" id="pMode"><svg class="ic" style="width:18px;height:18px"><use href="#i-cube"/></svg>Mode: 3D</button>
     <button class="chip on" id="pTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template</button>
@@ -235,7 +232,7 @@ nav#bt button.on{color:var(--acc)}
   <ol>
    <li>Di Zepeto Studio buka <b>Kelola Konten &gt; Buat Item &gt; Item</b>, lalu pilih template yang paling mirip idemu (atasan atau bawahan). Sebagian template berbayar.</li>
    <li>Di <b>Template Editor</b> ada Character Preview dan Texture View. Aktifkan <b>View UV Grid</b> untuk melihat struktur tekstur. Kalau kamu punya gambar template resmi (unduhan atau tangkapan layar), impor lewat tombol <b>Template pemandu</b> supaya desainmu pas.</li>
-   <li>Gambar di tab <b>Atasan</b> / <b>Bawahan</b>. Cek hasilnya di tab <b>Preview</b>: tampil baju saja (template + gambarmu), tanpa avatar, dalam 2D atau 3D. Untuk 3D yang pas, buka <b>Atur area 3D</b> dan tandai bagian Depan, Belakang, Samping, dan Lengan pada template.</li>
+   <li>Gambar di tab <b>Atasan</b> / <b>Bawahan</b>. Cek hasilnya di tab <b>Preview</b>: tampil baju saja (template + gambarmu), tanpa avatar, dalam 2D atau 3D. Bentuk 3D mengikuti siluet gambar yang kamu impor. Hasil terbaik: PNG baju berlatar transparan.</li>
    <li>Ekspor <b>PNG</b>: 256×256 (disarankan) atau 512×512 (maksimum).</li>
    <li>Upload PNG itu di Template Editor, pastikan tidak ada error di preview Zepeto, klik OK di kanan atas, lalu isi detail item.</li>
   </ol>
@@ -272,15 +269,12 @@ function mirrorMap(regs){
 }
 /* Kanvas kosong: satu area penuh. Layout 3D (g) hanya dipakai untuk model preview. */
 const FULL=R('all','',0,0,N,N);
-const PARTS={top:[['f','Depan'],['b','Belakang'],['s','Samping'],['a','Lengan']],bottom:[['f','Depan'],['b','Belakang'],['s','Samping']]};
-const PCOL={f:'#3ddcc1',b:'#ffb454',s:'#a78bfa',a:'#f472b6'};
-function defMap(k){const m={f:{x:0,y:0,w:256,h:256},b:{x:256,y:0,w:256,h:256},s:{x:0,y:256,w:128,h:256}};if(k==='top')m.a={x:128,y:256,w:128,h:256};return m}
 const T={
   top:{name:'Atasan',regs:[FULL],g:Object.fromEntries(topRegions().map(r=>[r.id,r]))},
   bottom:{name:'Bawahan',regs:[FULL],g:Object.fromEntries(bottomRegions().map(r=>[r.id,r]))}
 };
 for(const k in T){
-  const t=T[k]; t.map=defMap(k); t.by={}; t.regs.forEach(r=>t.by[r.id]=r);
+  const t=T[k]; t.by={}; t.regs.forEach(r=>t.by[r.id]=r);
   t.mir=mirrorMap(t.regs);
   t.clip=new Path2D(); t.regs.forEach(r=>t.clip.rect(r.x,r.y,r.w,r.h));
 }
@@ -317,7 +311,8 @@ function mir(p){
 
 /* ---------- Riwayat ---------- */
 function snap(){const s=S[cur];s.hist.push(s.x.getImageData(0,0,N,N));if(s.hist.length>25)s.hist.shift();s.redo.length=0}
-function changed(){S[cur].dirty3=true;scheduleSave()}
+var shapeDirty=true;
+function changed(){S[cur].dirty3=true;shapeDirty=true;scheduleSave()}
 function undo(){const s=S[cur];if(!s.hist.length)return toast('Tidak ada yang di-undo');s.redo.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.hist.pop(),0,0);changed()}
 function redo(){const s=S[cur];if(!s.redo.length)return toast('Tidak ada yang di-redo');s.hist.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.redo.pop(),0,0);changed()}
 
@@ -375,8 +370,7 @@ let drag=null;
 const pt=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*N/r.width,y:(e.clientY-r.top)*N/r.height}};
 stage.addEventListener('pointerdown',e=>{
   if(e.button>0)return; e.preventDefault(); stage.setPointerCapture(e.pointerId);
-  const p=pt(e), s=S[cur]; if(areaMode){areaDrag={p0:p,p};drawOverlay();return}
-  drag={p0:p,last:p};
+  const p=pt(e), s=S[cur]; drag={p0:p,last:p};
   switch(tool){
     case 'brush': case 'eraser':
       snap(); seg(s,p,p); if(mirror){const m=mir(p);if(m)seg(s,m,m)} changed(); break;
@@ -388,7 +382,6 @@ stage.addEventListener('pointerdown',e=>{
   }
 });
 stage.addEventListener('pointermove',e=>{
-  if(areaDrag){areaDrag.p=pt(e);drawOverlay();return}
   if(!drag)return; const p=pt(e), s=S[cur];
   if(tool==='brush'||tool==='eraser'){
     seg(s,drag.last,p);
@@ -398,7 +391,7 @@ stage.addEventListener('pointermove',e=>{
     s.x.putImageData(s.hist[s.hist.length-1],0,0); shape(s,drag.p0,p); changed();
   }
 });
-const endDrag=()=>{drag=null;areaEnd()};
+const endDrag=()=>{drag=null};
 stage.addEventListener('pointerup',endDrag);
 stage.addEventListener('pointercancel',endDrag);
 
@@ -406,6 +399,7 @@ stage.addEventListener('pointercancel',endDrag);
 const tplc=document.createElement('canvas');tplc.width=tplc.height=N;stage.insertBefore(tplc,stage.firstChild);
 const tplx=tplc.getContext('2d');
 function drawOverlay(){
+  shapeDirty=true;
   tplx.clearRect(0,0,N,N);
   if(ovImg[cur]){tplx.globalAlpha=ovAlpha;tplx.drawImage(ovImg[cur],0,0,N,N);tplx.globalAlpha=1}
   ovx.clearRect(0,0,N,N);
@@ -413,17 +407,6 @@ function drawOverlay(){
     ovx.lineWidth=1;ovx.setLineDash([6,4]);ovx.strokeStyle='rgba(61,220,193,.9)';
     for(let i=1;i<8;i++){const p=i*N/8;ovx.beginPath();ovx.moveTo(p,0);ovx.lineTo(p,N);ovx.moveTo(0,p);ovx.lineTo(N,p);ovx.stroke()}
     ovx.setLineDash([]);
-  }
-  if(areaMode){
-    const M=T[cur].map;ovx.textBaseline='top';ovx.font='700 16px system-ui,sans-serif';
-    PARTS[cur].forEach(([id,l])=>{
-      const r=M[id];if(!r)return;
-      ovx.fillStyle=PCOL[id]+'33';ovx.fillRect(r.x,r.y,r.w,r.h);
-      ovx.lineWidth=id===areaPart?4:2;ovx.strokeStyle=PCOL[id];ovx.strokeRect(r.x,r.y,r.w,r.h);
-      ovx.lineWidth=3;ovx.strokeStyle='rgba(8,12,22,.9)';ovx.strokeText(l,r.x+6,r.y+6);ovx.fillStyle='#fff';ovx.fillText(l,r.x+6,r.y+6);
-    });
-    if(areaDrag){const a=areaDrag.p0,b=areaDrag.p;ovx.setLineDash([6,4]);ovx.lineWidth=3;ovx.strokeStyle=PCOL[areaPart];
-      ovx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ovx.setLineDash([])}
   }
 }
 
@@ -478,7 +461,7 @@ $('#tReset').onclick=()=>{
 function setTab(k){
   cur=k; $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   for(const q in S)S[q].c.hidden=(q!==k);
-  syncTplUI();buildAreaChips();drawOverlay();
+  syncTplUI();drawOverlay();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.k)});
 $('#bUndo').onclick=undo; $('#bRedo').onclick=redo;
@@ -528,44 +511,27 @@ try{
   if(o)for(const k in S)if(o[k]){const im=new Image();im.onload=()=>{S[k].x.clearRect(0,0,N,N);S[k].x.drawImage(im,0,0);S[k].dirty3=true};im.src=o[k]}
 }catch(e){}
 
-/* ================= Area template untuk 3D ================= */
-let areaMode=false,areaPart='f',areaDrag=null;
-try{const m=JSON.parse(localStorage.getItem('baju3d_map')||'null');if(m)for(const k in T)if(m[k])Object.assign(T[k].map,m[k])}catch(e){}
-function saveMap(){try{const o={};for(const k in T)o[k]=T[k].map;localStorage.setItem('baju3d_map',JSON.stringify(o))}catch(e){}}
-function buildAreaChips(){
-  if(!PARTS[cur].some(p=>p[0]===areaPart))areaPart='f';
-  $('#areaChips').innerHTML=PARTS[cur].map(([id,l])=>`<button class="tg${id===areaPart?' on':''}" data-a="${id}"><span class="dotc" style="background:${PCOL[id]}"></span>${l}</button>`).join('')+'<button class="tg" data-a="reset">Reset area</button>';
-}
-$('#areaChips').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.a==='reset'){T[cur].map=defMap(cur);saveMap();rebuildMeshes();drawOverlay();toast('Area dikembalikan ke bawaan');return}
-  areaPart=b.dataset.a;buildAreaChips();drawOverlay();
-});
-$('#tArea').onclick=()=>{
-  areaMode=!areaMode;$('#tArea').classList.toggle('on',areaMode);
-  $('#areaChips').hidden=$('#areaHint').hidden=!areaMode;
-  if(areaMode)buildAreaChips();drawOverlay();
-};
-function areaEnd(){
-  if(!areaDrag)return;
-  const a=areaDrag.p0,b=areaDrag.p;areaDrag=null;
-  const x=Math.max(0,Math.min(a.x,b.x)),y=Math.max(0,Math.min(a.y,b.y)),x2=Math.min(N,Math.max(a.x,b.x)),y2=Math.min(N,Math.max(a.y,b.y));
-  if(x2-x>=8&&y2-y>=8){T[cur].map[areaPart]={x,y,w:x2-x,h:y2-y};saveMap();rebuildMeshes()}
-  drawOverlay();
-}
-
 /* ================= Preview baju: 2D dan 3D, tanpa avatar ================= */
 const pv=$('#pv'),pvx=pv.getContext('2d'),glc=$('#gl');
 let pvTpl=true,pvBg=0,pvMode='3d',gl=null;
 const BGS=[['gelap','#0f1420'],['terang','#f1f3f8'],['kotak','checker']];
 const cmp=document.createElement('canvas');cmp.width=cmp.height=N;const cmx=cmp.getContext('2d');
-function compose(){cmx.clearRect(0,0,N,N);if(pvTpl&&ovImg[cur]){cmx.globalAlpha=ovAlpha;cmx.drawImage(ovImg[cur],0,0,N,N);cmx.globalAlpha=1}cmx.drawImage(S[cur].c,0,0)}
+function compose(raw){
+  cmx.clearRect(0,0,N,N);
+  if(pvTpl&&ovImg[cur]){cmx.globalAlpha=ovAlpha;cmx.drawImage(ovImg[cur],0,0,N,N);cmx.globalAlpha=1}
+  cmx.drawImage(S[cur].c,0,0);
+  if(!raw&&bgMask){
+    const im=cmx.getImageData(0,0,N,N),d=im.data;
+    for(let i=0;i<bgMask.length;i++)if(bgMask[i])d[i*4+3]=0;
+    cmx.putImageData(im,0,0);
+  }
+}
 function setPvMode(m){
-  pvMode=m;pv.hidden=m!=='2d';glc.hidden=m!=='3d';$('#p3b').hidden=m!=='3d';$('#pBg').hidden=m!=='2d';
+  pvMode=m;pv.hidden=m!=='2d';glc.hidden=m!=='3d';$('#p3b').hidden=m!=='3d';$('#p3t').hidden=m!=='3d';$('#pBg').hidden=m!=='2d';
   $('#pMode').lastChild.textContent='Mode: '+m.toUpperCase();
 }
 $('#pMode').onclick=()=>setPvMode(pvMode==='3d'?'2d':'3d');
-$('#pTpl').onclick=()=>{pvTpl=!pvTpl;$('#pTpl').classList.toggle('on',pvTpl)};
+$('#pTpl').onclick=()=>{pvTpl=!pvTpl;shapeDirty=true;$('#pTpl').classList.toggle('on',pvTpl)};
 $('#pBg').onclick=()=>{pvBg=(pvBg+1)%BGS.length;$('#pBg').lastChild.textContent='Latar: '+BGS[pvBg][0]};
 
 function draw2d(){
@@ -600,43 +566,74 @@ const M4={
   mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let q=0;for(let k=0;k<4;k++)q+=a[k*4+j]*b[i*4+k];o[i*4+j]=q}return o}
 };
 
-/* --- geometri baju (berongga, tanpa tubuh) --- */
-const E=0.02;
-function gq(g,c,n,uv){
-  const b=g.v.length/8;
-  c.forEach(p=>{const t=uv(p);g.v.push(p[0],p[1],p[2],n[0],n[1],n[2],t[0]/N,t[1]/N)});
-  g.i.push(b,b+1,b+2,b,b+2,b+3);
-}
-function gbox(g,cx,cy,cz,hx,hy,hz,r,bb){
-  const X0=cx-hx,X1=cx+hx,Y0=cy-hy,Y1=cy+hy,Z0=cz-hz,Z1=cz+hz,W=bb.x1-bb.x0,H=bb.y1-bb.y0;
-  const fv=p=>(bb.y1-p[1])/H, R=(rc,fu,f2)=>[rc.x+fu*rc.w,rc.y+f2*rc.h];
-  gq(g,[[X0,Y0,Z1],[X1,Y0,Z1],[X1,Y1,Z1],[X0,Y1,Z1]],[0,0,1],p=>R(r.f,(p[0]-bb.x0)/W,fv(p)));
-  gq(g,[[X1,Y0,Z0],[X0,Y0,Z0],[X0,Y1,Z0],[X1,Y1,Z0]],[0,0,-1],p=>R(r.b,(bb.x1-p[0])/W,fv(p)));
-  gq(g,[[X1,Y0,Z1],[X1,Y0,Z0],[X1,Y1,Z0],[X1,Y1,Z1]],[1,0,0],p=>R(r.s,(Z1-p[2])/(Z1-Z0),fv(p)));
-  gq(g,[[X0,Y0,Z0],[X0,Y0,Z1],[X0,Y1,Z1],[X0,Y1,Z0]],[-1,0,0],p=>R(r.s,(p[2]-Z0)/(Z1-Z0),fv(p)));
-}
-function garmentGeo(k){
-  const g={v:[],i:[]},m=T[k].map;
-  if(k==='top'){
-    gbox(g,0,2.1,0,.5+E,.6,.25+E,{f:m.f,b:m.b,s:m.s},{x0:-.5-E,x1:.5+E,y0:1.5,y1:2.7});
-    [-1,1].forEach(sg=>gbox(g,sg*.66,2.25,0,.16+E,.45,.16+E,{f:m.a,b:m.a,s:m.a},{x0:sg*.66-.16-E,x1:sg*.66+.16+E,y0:1.8,y1:2.7}));
-  }else{
-    const bb={x0:-.5-E,x1:.5+E,y0:0,y1:1.5},r={f:m.f,b:m.b,s:m.s};
-    gbox(g,0,1.35,0,.5+E,.15,.25+E,r,bb);
-    [-1,1].forEach(sg=>gbox(g,sg*.25,.6,0,.225+E,.6,.225+E,r,bb));
+/* --- bentuk 3D dari siluet gambar --- */
+var bgKey=null,bgMask=null;
+const GR=110;
+function buildShapeMesh(){
+  compose(true);
+  let d=cmx.getImageData(0,0,N,N).data;
+  bgKey=null;bgMask=null;
+  if(pvTpl&&ovImg[cur]){
+    let op=0;for(let i=3;i<d.length;i+=4)if(d[i]>200)op++;
+    if(op/(N*N)>.97){ /* gambar tanpa transparansi: warna sudut dianggap latar */
+      let r=0,g=0,b=0;[0,N-1,N*(N-1),N*N-1].forEach(q=>{r+=d[q*4];g+=d[q*4+1];b+=d[q*4+2]});bgKey=[r/4,g/4,b/4];
+    }
   }
-  return g;
+  if(bgKey){
+    /* hanya latar yang tersambung ke tepi gambar yang dihapus, warna sama di dalam baju tetap */
+    const near=i=>{const dr=d[i*4]-bgKey[0],dg=d[i*4+1]-bgKey[1],db=d[i*4+2]-bgKey[2];return dr*dr+dg*dg+db*db<300};
+    bgMask=new Uint8Array(N*N);const st=new Int32Array(N*N);let sp=0;
+    const push=i=>{if(!bgMask[i]&&near(i)){bgMask[i]=1;st[sp++]=i}};
+    for(let k=0;k<N;k++){push(k);push((N-1)*N+k);push(k*N);push(k*N+N-1)}
+    while(sp){const i=st[--sp],x=i%N,y=(i/N)|0;if(x>0)push(i-1);if(x<N-1)push(i+1);if(y>0)push(i-N);if(y<N-1)push(i+N)}
+    compose(false);d=cmx.getImageData(0,0,N,N).data;
+  }
+  const cs=N/GR,mask=new Uint8Array(GR*GR);
+  for(let cy=0;cy<GR;cy++)for(let cx=0;cx<GR;cx++){
+    let hit=0;
+    for(let sy=0;sy<4&&!hit;sy++)for(let sx=0;sx<4;sx++){
+      const px=Math.min(N-1,Math.floor(cx*cs+(sx+.5)*cs/4)),py=Math.min(N-1,Math.floor(cy*cs+(sy+.5)*cs/4));
+      if(d[(py*N+px)*4+3]>40){hit=1;break}
+    }
+    mask[cy*GR+cx]=hit;
+  }
+  /* jarak ke tepi (chamfer) */
+  const BIG=1e6,dt=new Float32Array(GR*GR);
+  for(let i=0;i<dt.length;i++)dt[i]=mask[i]?BIG:0;
+  const at=(x,y)=>(x<0||y<0||x>=GR||y>=GR)?0:dt[y*GR+x];
+  for(let y=0;y<GR;y++)for(let x=0;x<GR;x++){const i=y*GR+x;if(dt[i])dt[i]=Math.min(dt[i],at(x-1,y)+1,at(x,y-1)+1,at(x-1,y-1)+1.414,at(x+1,y-1)+1.414)}
+  for(let y=GR-1;y>=0;y--)for(let x=GR-1;x>=0;x--){const i=y*GR+x;if(dt[i])dt[i]=Math.min(dt[i],at(x+1,y)+1,at(x,y+1)+1,at(x+1,y+1)+1.414,at(x-1,y+1)+1.414)}
+  /* tinggi gembung tiap titik */
+  const V=GR+1,T=(+$('#thick').value)/100,R=14;let Z=new Float32Array(V*V);
+  for(let j=0;j<V;j++)for(let i=0;i<V;i++){
+    const m=Math.min(at(i-1,j-1),at(i,j-1),at(i-1,j),at(i,j));
+    Z[j*V+i]=T*Math.sqrt(Math.min(1,m/R));
+  }
+  const Zb=new Float32Array(V*V);  /* haluskan sekali */
+  for(let j=0;j<V;j++)for(let i=0;i<V;i++){let q=0,c=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const x=i+a,y=j+b;if(x>=0&&y>=0&&x<V&&y<V){q+=Z[y*V+x];c++}}Zb[j*V+i]=q/c}
+  Z=Zb;
+  const SZ=3.2,Y0=1.6,step=SZ/GR,v=new Float32Array(V*V*2*8);let o=0;
+  for(let side=0;side<2;side++)for(let j=0;j<V;j++)for(let i=0;i<V;i++){
+    const z=Z[j*V+i],zx=(Z[j*V+Math.min(i+1,GR)]-Z[j*V+Math.max(i-1,0)])/(2*step),zy=-(Z[Math.min(j+1,GR)*V+i]-Z[Math.max(j-1,0)*V+i])/(2*step);
+    const nz=side?-1:1,l=Math.hypot(zx,zy,1);
+    v[o++]=(i/GR-.5)*SZ;v[o++]=Y0+(.5-j/GR)*SZ;v[o++]=side?-z:z;
+    v[o++]=-zx/l;v[o++]=-zy/l;v[o++]=nz/l;
+    v[o++]=i/GR;v[o++]=j/GR;
+  }
+  const idx=[];
+  for(let side=0;side<2;side++){const off=side*V*V;
+    for(let cy=0;cy<GR;cy++)for(let cx=0;cx<GR;cx++)if(mask[cy*GR+cx]){const a=off+cy*V+cx;idx.push(a,a+1,a+V+1,a,a+V+1,a+V)}}
+  shapeM=upload({v,i:idx},shapeM);
 }
 
 /* --- WebGL --- */
-let prog,loc={},gm={},floorM=null,tex=null;
+let prog,loc={},shapeM=null,floorM=null,tex=null,lastShape=-1e9;
 function upload(g,old){
   const vb=old?old.vb:gl.createBuffer(),ib=old?old.ib:gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(g.i),gl.STATIC_DRAW);
   return {vb,ib,n:g.i.length};
 }
-function rebuildMeshes(){if(!gl)return;for(const k in T)gm[k]=upload(garmentGeo(k),gm[k])}
 function initGL(){
   const mk=(t,src)=>{const sh=gl.createShader(t);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh};
   const vs=mk(gl.VERTEX_SHADER,`attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;uniform mat4 uVP;varying vec3 vN;varying vec2 vT;
@@ -645,21 +642,18 @@ void main(){vN=aN;vT=aT;gl_Position=uVP*vec4(aP,1.0);}`);
 void main(){
   vec4 b=uTex>0.5?texture2D(uS,vT):uC;
   if(uTex>0.5&&b.a<0.06)discard;
-  vec3 n=normalize(vN);float side=1.0;
-  if(!gl_FrontFacing){n=-n;side=0.78;}
-  float l=0.55+0.38*max(dot(n,normalize(vec3(0.4,0.7,0.8))),0.0)+0.22*max(dot(n,normalize(vec3(-0.6,0.3,-0.7))),0.0);
-  gl_FragColor=vec4(b.rgb*l*side,1.0);}`);
+  vec3 n=normalize(vN);
+  float l=0.55+0.38*max(dot(n,normalize(vec3(0.4,0.7,0.8))),0.0)+0.22*max(dot(n,normalize(vec3(-0.6,0.3,-0.7))),0.0)+0.15*max(dot(n,normalize(vec3(0.0,0.2,-1.0))),0.0);
+  gl_FragColor=vec4(b.rgb*l,1.0);}`);
   prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
   gl.useProgram(prog);
   ['aP','aN','aT'].forEach(n=>loc[n]=gl.getAttribLocation(prog,n));
   ['uVP','uS','uC','uTex'].forEach(n=>loc[n]=gl.getUniformLocation(prog,n));
-  /* lantai bundar tipis sebagai patokan */
-  const fg={v:[0,0,0,0,1,0,0,0],i:[]},nn=40;
-  for(let i=0;i<=nn;i++){const a=i*2*Math.PI/nn;fg.v.push(Math.sin(a)*1.7,0,Math.cos(a)*1.7,0,1,0,0,0)}
+  const fg={v:[0,0,0,0,1,0,0,0],i:[]},nn=48;
+  for(let i=0;i<=nn;i++){const a=i*2*Math.PI/nn;fg.v.push(Math.sin(a)*2.4,0,Math.cos(a)*2.4,0,1,0,0,0)}
   for(let i=1;i<=nn;i++)fg.i.push(0,i,i+1);
   floorM=upload(fg);
-  rebuildMeshes();
   tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -676,7 +670,7 @@ function drawMesh(m,color){
 }
 
 /* --- kamera orbit --- */
-let yaw=0.5,pitch=0.15,dist=5.4,auto=true,orbiting=false,lastT=0,lastUp=-1e9;
+let yaw=0.5,pitch=0.15,dist=5.6,auto=true,orbiting=false,lastT=0,lastUp=-1e9;
 const ptrs=new Map();let pinch0=0;
 glc.addEventListener('pointerdown',e=>{glc.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});orbiting=true;
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
@@ -699,14 +693,15 @@ function draw3d(t){
   if(glc.width!==W||glc.height!==H){glc.width=W;glc.height=H}
   const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
   if(auto&&!orbiting)yaw+=dt*.5;
-  if(t-lastUp>90){compose();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cmp);lastUp=t}
+  if(shapeDirty&&t-lastShape>220){buildShapeMesh();shapeDirty=false;lastShape=t;lastUp=-1e9}
+  if(t-lastUp>90){compose(false);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cmp);lastUp=t}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const ty=cur==='top'?2.05:.8,tg=[0,ty,0],cp=Math.cos(pitch);
+  const tg=[0,1.6,0],cp=Math.cos(pitch);
   const eye=[tg[0]+dist*Math.sin(yaw)*cp,tg[1]+dist*Math.sin(pitch),tg[2]+dist*Math.cos(yaw)*cp];
   const vp=M4.mul(M4.persp(.7,W/H,.1,50),M4.look(eye,tg,[0,1,0]));
   gl.useProgram(prog);gl.uniformMatrix4fv(loc.uVP,false,vp);
   drawMesh(floorM,[.16,.2,.31,1]);
-  drawMesh(gm[cur]);
+  if(shapeM&&shapeM.n)drawMesh(shapeM);
 }
 function frame(t){
   requestAnimationFrame(frame);
@@ -716,7 +711,7 @@ function frame(t){
 try{gl=glc.getContext('webgl',{antialias:true})||glc.getContext('experimental-webgl');if(gl)initGL()}catch(err){gl=null}
 if(!gl){setPvMode('2d');$('#pMode').hidden=true;toast('3D tidak didukung di perangkat ini, memakai preview 2D')}
 else setPvMode('3d');
-buildAreaChips();
+$('#thick').oninput=()=>{shapeDirty=true};
 requestAnimationFrame(frame);
 
 drawOverlay();
