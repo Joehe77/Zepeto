@@ -182,7 +182,7 @@ nav#bt button.on{color:var(--acc)}
     <div class="row ctx" data-for="fill">
      <label class="f">Pola <select id="pattern">
       <option value="solid">Polos</option><option value="hstripe">Garis mendatar</option><option value="vstripe">Garis tegak</option>
-      <option value="check">Kotak catur</option><option value="dots">Titik-titik</option><option value="grad">Gradasi</option></select></label>
+      <option value="check">Kotak catur</option><option value="dots">Titik-titik</option><option value="grad">Gradasi</option><option value="plaid">Kotak-kotak tartan</option><option value="tile">Gambar berulang</option></select></label>
      <button class="tg" id="fillAll"><svg class="ic"><use href="#i-fill"/></svg>Isi semua area</button>
      <span class="hint">Mengisi seluruh kanvas. Ukuran = besar pola.</span>
     </div>
@@ -192,7 +192,14 @@ nav#bt button.on{color:var(--acc)}
     </div>
     <div class="row ctx" data-for="sticker">
      <button class="tg" id="pickImg"><svg class="ic"><use href="#i-upload"/></svg>Pilih gambar</button>
-     <span class="hint" id="imgHint">Belum ada gambar. Lebar stiker = 4× ukuran.</span>
+     <span class="hint" id="imgHint">Belum ada gambar. Pilih gambar, ketuk kanvas untuk menaruh, seret untuk geser, tarik titik di sudut kanan-bawah untuk ubah ukuran dan putar.</span>
+    </div>
+    <div class="row ctx" data-for="sticker">
+     <label class="f" style="flex:1;min-width:130px">Ukuran <input type="range" id="stSize" min="10" max="500" value="100"></label>
+     <label class="f" style="flex:1;min-width:130px">Putar <input type="range" id="stRot" min="-180" max="180" value="0"></label>
+     <button class="tg" id="stFlip">Balik</button>
+     <button class="tg on" id="stOk">✓ Terapkan</button>
+     <button class="tg" id="stCancel">✕ Batal</button>
     </div>
     <div class="row ctx" data-for="rect circle">
      <button class="tg" id="tOutline">Garis tepi saja</button>
@@ -292,6 +299,15 @@ nav#bt button.on{color:var(--acc)}
   <div class="row"><select id="fxT"><option value="kanvas">Kanvas</option><option value="jeans">Jeans</option><option value="rib">Rajut / rib</option><option value="halus">Butiran halus</option></select>
    <label class="f" style="flex:1;min-width:130px">Kekuatan <input type="range" id="fxS" min="5" max="100" value="40"></label>
    <button class="btn" id="fxTex">Terapkan</button></div>
+  <b style="display:block;margin-top:14px">Bayangan tepi (volume)</b>
+  <div class="hint">Menggelapkan atau menerangkan area dekat tepi baju supaya terlihat tebal. Perlu Template pemandu.</div>
+  <div class="row"><select id="fxShK"><option value="gelap">Gelap</option><option value="terang">Terang</option></select>
+   <label class="f" style="flex:1;min-width:110px">Lebar <input type="range" id="fxShW" min="5" max="80" value="30"></label>
+   <label class="f" style="flex:1;min-width:110px">Kuat <input type="range" id="fxShS" min="5" max="80" value="35"></label>
+   <button class="btn" id="fxShade">Terapkan</button></div>
+  <b style="display:block;margin-top:14px">Palet warna</b>
+  <div class="hint">Mengambil warna dominan dari gambarmu dan menambahkannya ke kotak warna.</div>
+  <div class="row"><button class="btn" id="fxPal">Ambil palet dari gambar</button></div>
   <b style="display:block;margin-top:14px">Proyek</b>
   <div class="hint">Simpan dua kanvas (atasan &amp; bawahan) ke file, buka lagi kapan saja. Template pemandu tidak ikut tersimpan.</div>
   <div class="row"><button class="btn" id="fxSave"><svg class="ic"><use href="#i-download"/></svg>Simpan proyek</button><button class="btn" id="fxLoad"><svg class="ic"><use href="#i-upload"/></svg>Buka proyek</button></div>
@@ -363,7 +379,7 @@ for(const k in T){
 
 /* ---------- State ---------- */
 let cur='top', tool='brush', color1='#2b6cff', color2='#ffffff', size=14, pattern='solid';
-let alpha=1, smooth=false, mirror=false, lock=true, outline=false, showUV=false, sticker=null, ovAlpha=1;
+let float=null, alpha=1, smooth=false, mirror=false, lock=true, outline=false, showUV=false, sticker=null, ovAlpha=1;
 const ovImg={top:null,bottom:null};
 const S={};
 const stage=$('#stage'), ov=$('#ov'), ovx=ov.getContext('2d');
@@ -392,10 +408,10 @@ function mir(p){
 }
 
 /* ---------- Riwayat ---------- */
-function snap(){const s=S[cur];s.hist.push(s.x.getImageData(0,0,N,N));if(s.hist.length>25)s.hist.shift();s.redo.length=0}
+function snap(){if(float)commitFloat();const s=S[cur];s.hist.push(s.x.getImageData(0,0,N,N));if(s.hist.length>25)s.hist.shift();s.redo.length=0}
 var shapeDirty=true;
 function changed(){S[cur].dirty3=true;shapeDirty=true;scheduleSave()}
-function undo(){const s=S[cur];if(!s.hist.length)return toast('Tidak ada yang di-undo');s.redo.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.hist.pop(),0,0);changed()}
+function undo(){if(float){cancelFloat();return toast('Gambar dibatalkan')}const s=S[cur];if(!s.hist.length)return toast('Tidak ada yang di-undo');s.redo.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.hist.pop(),0,0);changed()}
 function redo(){const s=S[cur];if(!s.redo.length)return toast('Tidak ada yang di-redo');s.hist.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.redo.pop(),0,0);changed()}
 
 /* ---------- Menggambar ---------- */
@@ -406,7 +422,7 @@ const tmpc=document.createElement('canvas');tmpc.width=tmpc.height=N;const tmpx=
 function paint(s,fn,erase,replace){
   const sh=SH[cur],x=s.x;
   if(!lock||!sh||erase){x.save();if(lock)x.clip(T[cur].clip);fn(x);x.restore();return}
-  tmpx.clearRect(0,0,N,N);tmpx.save();fn(tmpx);tmpx.globalAlpha=1;tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();
+  tmpx.clearRect(0,0,N,N);tmpx.save();fn(tmpx);tmpx.globalAlpha=1;tmpx.setTransform(1,0,0,1,0,0);tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();
   x.save();
   if(replace){x.globalCompositeOperation='destination-out';x.drawImage(sh.mc,0,0);x.globalCompositeOperation='source-over'}
   x.drawImage(tmpc,0,0);x.restore();
@@ -443,10 +459,22 @@ function shape(s,a,b){
   });
 }
 function fillRegion(s,r){
+  if(pattern==='tile'&&!sticker){toast('Pilih gambar dulu: alat Gambar > Pilih gambar');return}
   const cell=Math.max(4,size);
   paint(s,x=>{
     x.beginPath(); x.rect(r.x,r.y,r.w,r.h); x.clip(); x.clearRect(r.x,r.y,r.w,r.h);
     if(pattern==='solid'){x.fillStyle=color1;x.fillRect(r.x,r.y,r.w,r.h)}
+    else if(pattern==='plaid'){
+      x.fillStyle=color2;x.fillRect(r.x,r.y,r.w,r.h);x.fillStyle=color1;x.globalAlpha=.55;
+      for(let xx=r.x;xx<r.x+r.w;xx+=cell*3)x.fillRect(xx,r.y,cell,r.h);
+      for(let y=r.y;y<r.y+r.h;y+=cell*3)x.fillRect(r.x,y,r.w,cell);
+      x.globalAlpha=1;
+    }
+    else if(pattern==='tile'){
+      x.fillStyle=color2;x.fillRect(r.x,r.y,r.w,r.h);
+      const pt=x.createPattern(sticker,'repeat'),sc=Math.max(8,cell*4)/sticker.naturalWidth;
+      pt.setTransform(new DOMMatrix().scale(sc));x.fillStyle=pt;x.fillRect(r.x,r.y,r.w,r.h);
+    }
     else if(pattern==='grad'){const g=x.createLinearGradient(0,r.y,0,r.y+r.h);g.addColorStop(0,color1);g.addColorStop(1,color2);x.fillStyle=g;x.fillRect(r.x,r.y,r.w,r.h)}
     else{
       x.fillStyle=color2;x.fillRect(r.x,r.y,r.w,r.h);x.fillStyle=color1;
@@ -534,6 +562,7 @@ function distMap(m){
   return dt;
 }
 function fxEdge(){
+  commitFloat();
   const sh=SH[cur];if(!sh)return toast('Pasang Template pemandu dulu');
   if(!sh.dist)sh.dist=distMap(sh.m);
   const w=+$('#fxW').value,kind=$('#fxK').value,s=S[cur],im=s.x.getImageData(0,0,N,N),d=im.data,dist=sh.dist;
@@ -547,7 +576,34 @@ function fxEdge(){
   }
   s.x.putImageData(im,0,0);changed();$('#shFx').hidden=true;toast(kind==='tepi'?'Tepi ditambahkan':'Jahitan ditambahkan');
 }
+function fxShade(){
+  commitFloat();
+  const sh=SH[cur];if(!sh)return toast('Pasang Template pemandu dulu');
+  if(!sh.dist)sh.dist=distMap(sh.m);
+  const W=+$('#fxShW').value,K=+$('#fxShS').value/100,dark=$('#fxShK').value==='gelap',s=S[cur],im=s.x.getImageData(0,0,N,N),d=im.data,dist=sh.dist;
+  snap();
+  for(let i=0;i<N*N;i++){
+    const q=i*4;if(!d[q+3]||!sh.m[i])continue;const t=dist[i];if(t>=W)continue;
+    const f=Math.pow(1-t/W,2)*K;
+    for(let c=0;c<3;c++)d[q+c]=dark?d[q+c]*(1-f):d[q+c]+(255-d[q+c])*f;
+  }
+  s.x.putImageData(im,0,0);changed();$('#shFx').hidden=true;toast('Bayangan tepi diterapkan');
+}
+function paletteFromCanvas(){
+  const d=S[cur].x.getImageData(0,0,N,N).data,m=new Map();
+  for(let i=0;i<N*N;i+=3){const q=i*4;if(d[q+3]<200)continue;const k=((d[q]>>4)<<8)|((d[q+1]>>4)<<4)|(d[q+2]>>4);m.set(k,(m.get(k)||0)+1)}
+  const out=[];
+  for(const [k] of [...m.entries()].sort((a,b)=>b[1]-a[1])){
+    const c=[((k>>8)&15)*17,((k>>4)&15)*17,(k&15)*17];
+    if(out.every(o=>Math.hypot(o[0]-c[0],o[1]-c[1],o[2]-c[2])>60))out.push(c);
+    if(out.length>=8)break;
+  }
+  $$('#swatches .pal').forEach(b=>b.remove());
+  out.forEach(c=>{const b=document.createElement('button'),h=hex(c[0],c[1],c[2]);b.className='pal';b.style.background=h;b.style.borderColor='#3ddcc1';b.dataset.c=h;b.setAttribute('aria-label',h);$('#swatches').appendChild(b)});
+  toast(out.length?out.length+' warna ditambahkan ke palet (tepi hijau)':'Belum ada warna di kanvas');
+}
 function fxTex(){
+  commitFloat();
   const kind=$('#fxT').value,k=+$('#fxS').value/100*.3,s=S[cur],im=s.x.getImageData(0,0,N,N),d=im.data;
   snap();
   for(let i=0;i<N*N;i++){
@@ -561,6 +617,47 @@ function fxTex(){
     const m=1+f*k;d[q]*=m;d[q+1]*=m;d[q+2]*=m;
   }
   s.x.putImageData(im,0,0);changed();$('#shFx').hidden=true;toast('Tekstur kain diterapkan');
+}
+/* ---------- Stiker melayang: geser, ubah ukuran, putar, lalu terapkan ---------- */
+function drawFloatTo(x,f){
+  const h=f.w*sticker.naturalHeight/sticker.naturalWidth;
+  x.translate(f.x,f.y);x.rotate(f.rot);if(f.flip)x.scale(-1,1);x.drawImage(sticker,-f.w/2,-h/2,f.w,h);
+}
+function commitFloat(){
+  if(!float||!sticker){float=null;return}
+  const f=float;float=null;snap();
+  paint(S[cur],x=>{x.globalAlpha=alpha;drawFloatTo(x,f)});
+  changed();drawOverlay(1);
+}
+function cancelFloat(){if(float){float=null;drawOverlay(1)}}
+function floatGeom(){
+  const f=float,h=f.w*sticker.naturalHeight/sticker.naturalWidth,c=Math.cos(f.rot),sn=Math.sin(f.rot),k=N/stage.getBoundingClientRect().width;
+  return{h,c,sn,k,hx:f.x+(f.w/2*c-h/2*sn),hy:f.y+(f.w/2*sn+h/2*c)};
+}
+function floatHit(p){
+  if(!float||!sticker)return null;
+  const g=floatGeom(),f=float;
+  if(Math.hypot(p.x-g.hx,p.y-g.hy)<=28*g.k)return 'handle';
+  const dx=p.x-f.x,dy=p.y-f.y,lx=dx*g.c+dy*g.sn,ly=-dx*g.sn+dy*g.c;
+  return(Math.abs(lx)<=f.w/2&&Math.abs(ly)<=g.h/2)?'body':null;
+}
+function syncFloatUI(){
+  if(!float)return;
+  $('#stSize').value=Math.round(float.w);
+  $('#stRot').value=Math.round(((float.rot*180/Math.PI+180)%360+360)%360-180);
+}
+function drawFloatOverlay(){
+  if(!float||!sticker)return;
+  const sh=SH[cur];
+  if(sh&&lock){
+    tmpx.clearRect(0,0,N,N);tmpx.save();tmpx.globalAlpha=alpha;drawFloatTo(tmpx,float);tmpx.restore();
+    tmpx.save();tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();ovx.drawImage(tmpc,0,0);
+  }else{ovx.save();ovx.globalAlpha=alpha;drawFloatTo(ovx,float);ovx.restore()}
+  const g=floatGeom(),f=float;
+  ovx.save();ovx.translate(f.x,f.y);ovx.rotate(f.rot);
+  ovx.strokeStyle='#3ddcc1';ovx.lineWidth=2*g.k;ovx.setLineDash([8*g.k,6*g.k]);ovx.strokeRect(-f.w/2,-g.h/2,f.w,g.h);ovx.setLineDash([]);
+  ovx.fillStyle='#3ddcc1';ovx.beginPath();ovx.arc(f.w/2,g.h/2,12*g.k,0,Math.PI*2);ovx.fill();
+  ovx.strokeStyle='#06231d';ovx.lineWidth=2*g.k;ovx.stroke();ovx.restore();
 }
 function pick(p){
   const d=S[cur].x.getImageData(Math.max(0,Math.min(N-1,p.x|0)),Math.max(0,Math.min(N-1,p.y|0)),1,1).data;
@@ -576,7 +673,7 @@ function applyZoom(){
   const w=wrap.clientWidth;zoom=Math.max(1,Math.min(6,zoom));
   panX=Math.max(w*(1-zoom),Math.min(0,panX));panY=Math.max(w*(1-zoom),Math.min(0,panY));
   stage.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
-  $('#zRst').textContent=(Math.round(zoom*10)/10)+'×';
+  $('#zRst').textContent=(Math.round(zoom*10)/10)+'×';if(float)drawOverlay(1);
 }
 function zoomAt(cx,cy,z2){z2=Math.max(1,Math.min(6,z2));const k=z2/zoom;panX=cx-(cx-panX)*k;panY=cy-(cy-panY)*k;zoom=z2;applyZoom()}
 $('#zIn').onclick=()=>{const w=wrap.clientWidth;zoomAt(w/2,w/2,zoom*1.4)};
@@ -606,7 +703,14 @@ stage.addEventListener('pointerdown',e=>{
     case 'fill': {const r=regionAt(p); if(!r)toast('Ketuk di dalam area UV'); else if(!inShape(p))toast('Ketuk di dalam area baju'); else{snap();fillRegion(s,r);changed()} drag=null; break}
     case 'pick': pick(p); drag=null; break;
     case 'text': snap(); stampText(s,p); changed(); drag=null; break;
-    case 'sticker': if(!sticker){toast('Pilih gambar dulu');drag=null;break} snap(); stampImg(s,p); changed(); drag=null; break;
+    case 'sticker': {
+      if(!sticker){toast('Pilih gambar dulu');drag=null;break}
+      if(!float){float={x:p.x,y:p.y,w:Math.max(60,size*4),rot:0,flip:false};syncFloatUI();drawOverlay(1);drag=null;break}
+      const hit=floatHit(p);
+      if(hit==='handle')drag.fl={mode:'scale',w0:float.w,r0:Math.hypot(p.x-float.x,p.y-float.y)||1,a0:Math.atan2(p.y-float.y,p.x-float.x),rot0:float.rot};
+      else if(hit==='body')drag.fl={mode:'move',dx:p.x-float.x,dy:p.y-float.y};
+      else{float.x=p.x;float.y=p.y;drag.fl={mode:'move',dx:0,dy:0};drawOverlay(1)}
+      break}
   }
 });
 stage.addEventListener('pointermove',e=>{
@@ -618,6 +722,12 @@ stage.addEventListener('pointermove',e=>{
   }
   if(!drag)return;
   if(drag.hand){panX=drag.hand.px+e.clientX-drag.hand.x;panY=drag.hand.py+e.clientY-drag.hand.y;applyZoom();return}
+  if(drag.fl&&float){
+    const q=pt(e),f=drag.fl;
+    if(f.mode==='move'){float.x=q.x-f.dx;float.y=q.y-f.dy}
+    else{const r=Math.hypot(q.x-float.x,q.y-float.y)||1;float.w=Math.max(8,Math.min(1000,f.w0*r/f.r0));float.rot=f.rot0+Math.atan2(q.y-float.y,q.x-float.x)-f.a0}
+    syncFloatUI();drawOverlay(1);return;
+  }
   let p=pt(e); const s=S[cur];
   if(smooth&&(tool==='brush'||tool==='eraser')){const m=drag.sm||drag.last;p={x:m.x+(p.x-m.x)*.35,y:m.y+(p.y-m.y)*.35};drag.sm=p}
   if(tool==='brush'||tool==='eraser'){
@@ -641,8 +751,8 @@ stage.addEventListener('pointercancel',endDrag);
 const tplc=document.createElement('canvas');tplc.width=tplc.height=N;stage.insertBefore(tplc,stage.firstChild);
 const tplx=tplc.getContext('2d');
 const gridc=document.createElement('canvas');gridc.width=gridc.height=N;const gridx=gridc.getContext('2d');
-function drawOverlay(){
-  shapeDirty=true;
+function drawOverlay(keep){
+  if(!keep)shapeDirty=true;
   tplx.clearRect(0,0,N,N);
   if(ovImg[cur]){tplx.globalAlpha=ovAlpha;tplx.drawImage(ovImg[cur],0,0,N,N);tplx.globalAlpha=1}
   ovx.clearRect(0,0,N,N);
@@ -663,6 +773,7 @@ function drawOverlay(){
       ovx.setLineDash([]);
     }
   }
+  drawFloatOverlay();
 }
 /* Deteksi siluet baju dari template pemandu: alpha, atau (gambar tanpa transparansi) warna latar dari sudut. Lubang tertutup ikut terisi. */
 function buildShape(k){
@@ -707,7 +818,7 @@ const TOOLS=[['brush','Kuas'],['eraser','Hapus'],['bucket','Ember'],['grad','Gra
 const ICON={brush:'brush',eraser:'eraser',fill:'fill',pick:'pick',line:'line',rect:'rect',circle:'circle',text:'text',sticker:'image',bucket:'drop',hand:'hand',grad:'gradient'};
 $('#tools').innerHTML=TOOLS.map(([id,l])=>`<button class="tool${id===tool?' on':''}" data-t="${id}"><svg class="ic"><use href="#i-${ICON[id]}"/></svg>${l}</button>`).join('');
 function setTool(t){
-  tool=t; stage.style.cursor=t==='hand'?'grab':'crosshair'; $$('#tools .tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  if(float&&t!=='sticker')commitFloat();tool=t; stage.style.cursor=t==='hand'?'grab':'crosshair'; $$('#tools .tool').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $$('.ctx').forEach(el=>el.style.display=el.dataset.for.split(' ').includes(t)?'flex':'none');
 }
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)setTool(b.dataset.t)});
@@ -739,7 +850,7 @@ $('#adjOk').onclick=()=>{
   s.x.putImageData(im,0,0);changed();$('#shAdj').hidden=true;toast('Warna disesuaikan');
 };
 $('#tFx').onclick=()=>$('#shFx').hidden=false;
-$('#fxEdge').onclick=fxEdge;$('#fxTex').onclick=fxTex;
+$('#fxEdge').onclick=fxEdge;$('#fxTex').onclick=fxTex;$('#fxShade').onclick=fxShade;$('#fxPal').onclick=()=>{paletteFromCanvas();$('#shFx').hidden=true};
 $('#fxSave').onclick=()=>{
   const o={v:1,app:'baju3d'};for(const k in S)o[k]=S[k].c.toDataURL('image/png');
   const b=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');
@@ -768,10 +879,16 @@ flip('#tLock',()=>lock,v=>{lock=v;toast(v?'Warna dikunci di dalam baju':'Warna b
 flip('#tOutline',()=>outline,v=>outline=v);
 flip('#tSmooth',()=>smooth,v=>smooth=v);
 
+const noF=()=>toast('Ketuk kanvas dulu untuk menaruh gambar');
+$('#stSize').oninput=e=>{if(!float)return noF();float.w=+e.target.value;drawOverlay(1)};
+$('#stRot').oninput=e=>{if(!float)return noF();float.rot=e.target.value*Math.PI/180;drawOverlay(1)};
+$('#stFlip').onclick=()=>{if(!float)return noF();float.flip=!float.flip;drawOverlay(1)};
+$('#stOk').onclick=()=>{if(!float)return noF();commitFloat();toast('Gambar diterapkan')};
+$('#stCancel').onclick=()=>{if(!float)return noF();cancelFloat();toast('Dibatalkan')};
 $('#pickImg').onclick=()=>{toast('Membuka pemilih file...');$('#fImg').click()};
 $('#fImg').onchange=e=>{
   const f=e.target.files[0]; if(!f)return; const im=new Image();
-  im.onload=()=>{sticker=im;$('#imgHint').textContent='Gambar siap: '+im.naturalWidth+'×'+im.naturalHeight+'. Ketuk kanvas untuk menaruh.'};
+  im.onload=()=>{sticker=im;$('#imgHint').textContent='Gambar siap. Ketuk kanvas untuk menaruh, seret untuk geser, tarik titik sudut untuk ubah ukuran dan putar.';if(float)drawOverlay(1)};
   im.onerror=()=>toast('Gambar tidak bisa dibaca, coba PNG atau JPG');
   im.src=URL.createObjectURL(f); e.target.value='';
 };
@@ -798,7 +915,7 @@ $('#tReset').onclick=()=>{
 };
 
 function setTab(k){
-  cur=k; $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  commitFloat();cur=k; $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   for(const q in S)S[q].c.hidden=(q!==k);
   syncTplUI();drawOverlay();
 }
@@ -809,7 +926,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
 });
-$('#bt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('#bt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;commitFloat();
   document.body.dataset.pane=b.dataset.p;$$('#bt button').forEach(x=>x.classList.toggle('on',x===b))});
 
 /* Sheet */
@@ -827,7 +944,7 @@ function refreshExp(){
   const p=$('#expPrev'),x=p.getContext('2d');x.clearRect(0,0,160,160);x.drawImage(exportCanvas(cur,expSize()),0,0,160,160);
   $('#expName').textContent=`baju-${T[cur].name.toLowerCase()}-${expSize()}.png`;
 }
-$('#bExport').onclick=()=>{refreshExp();openSh('#shExport')};
+$('#bExport').onclick=()=>{commitFloat();refreshExp();openSh('#shExport')};
 $$('input[name=esz]').forEach(r=>r.onchange=refreshExp);
 const blobOf=(c)=>new Promise(res=>c.toBlob(res,'image/png'));
 $('#doDl').onclick=async()=>{
