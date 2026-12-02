@@ -177,6 +177,7 @@ nav#bt button.on{color:var(--acc)}
     <div class="row">
      <button class="tg" id="tTpl"><svg class="ic" style="width:18px;height:18px"><use href="#i-image"/></svg>Template pemandu</button>
      <button class="tg" id="tTplX" hidden>Hapus pemandu</button>
+     <button class="tg on" id="tLock" hidden><svg class="ic" style="width:18px;height:18px"><use href="#i-lock"/></svg>Kunci di dalam baju</button>
      <label class="f" id="ovAlphaW" hidden style="flex:1;min-width:130px">Transparan <input type="range" id="ovAlpha" min="10" max="100" value="100"></label>
      <button class="tg" id="tReset"><svg class="ic" style="width:18px;height:18px"><use href="#i-trash"/></svg>Bersihkan kanvas</button>
     </div>
@@ -231,7 +232,7 @@ nav#bt button.on{color:var(--acc)}
   <h2>Alur di Zepeto Studio <button class="hbtn" data-close><svg class="ic"><use href="#i-close"/></svg></button></h2>
   <ol>
    <li>Di Zepeto Studio buka <b>Kelola Konten &gt; Buat Item &gt; Item</b>, lalu pilih template yang paling mirip idemu (atasan atau bawahan). Sebagian template berbayar.</li>
-   <li>Di <b>Template Editor</b> ada Character Preview dan Texture View. Aktifkan <b>View UV Grid</b> untuk melihat struktur tekstur. Kalau kamu punya gambar template resmi (unduhan atau tangkapan layar), impor lewat tombol <b>Template pemandu</b> supaya desainmu pas.</li>
+   <li>Di <b>Template Editor</b> ada Character Preview dan Texture View. Aktifkan <b>View UV Grid</b> untuk melihat struktur tekstur. Kalau kamu punya gambar template resmi (unduhan atau tangkapan layar), impor lewat tombol <b>Template pemandu</b> supaya desainmu pas. Grid bantu otomatis mengikuti bentuk baju dari template itu, dan warna tidak bisa keluar dari garis tepinya.</li>
    <li>Gambar di tab <b>Atasan</b> / <b>Bawahan</b>. Cek hasilnya di tab <b>Preview</b>: tampil baju saja (template + gambarmu), tanpa avatar, dalam 2D atau 3D. Bentuk 3D mengikuti siluet gambar yang kamu impor. Hasil terbaik: PNG baju berlatar transparan.</li>
    <li>Ekspor <b>PNG</b>: 256×256 (disarankan) atau 512×512 (maksimum).</li>
    <li>Upload PNG itu di Template Editor, pastikan tidak ada error di preview Zepeto, klik OK di kanan atas, lalu isi detail item.</li>
@@ -317,47 +318,69 @@ function undo(){const s=S[cur];if(!s.hist.length)return toast('Tidak ada yang di
 function redo(){const s=S[cur];if(!s.redo.length)return toast('Tidak ada yang di-redo');s.hist.push(s.x.getImageData(0,0,N,N));s.x.putImageData(s.redo.pop(),0,0);changed()}
 
 /* ---------- Menggambar ---------- */
+/* SH[k]: bentuk baju hasil deteksi template pemandu (m=mask, mc=canvas mask, ec=garis tepi, bb=kotak batas) */
+const SH={top:null,bottom:null};
+const tmpc=document.createElement('canvas');tmpc.width=tmpc.height=N;const tmpx=tmpc.getContext('2d',{willReadFrequently:true});
+/* Semua goresan lewat sini. Ada bentuk baju + kunci aktif: hasil dipotong mengikuti siluet, tidak bisa keluar garis. */
+function paint(s,fn,erase,replace){
+  const sh=SH[cur],x=s.x;
+  if(!lock||!sh||erase){x.save();if(lock)x.clip(T[cur].clip);fn(x);x.restore();return}
+  tmpx.clearRect(0,0,N,N);tmpx.save();fn(tmpx);tmpx.globalCompositeOperation='destination-in';tmpx.drawImage(sh.mc,0,0);tmpx.restore();
+  x.save();
+  if(replace){x.globalCompositeOperation='destination-out';x.drawImage(sh.mc,0,0);x.globalCompositeOperation='source-over'}
+  x.drawImage(tmpc,0,0);x.restore();
+}
+function inShape(p){
+  const sh=SH[cur];if(!sh||!lock)return true;
+  const x=Math.max(0,Math.min(N-1,p.x|0)),y=Math.max(0,Math.min(N-1,p.y|0));
+  return !!sh.m[y*N+x];
+}
 function seg(s,a,b){
-  const x=s.x; x.save(); if(lock)x.clip(T[cur].clip);
-  x.lineCap=x.lineJoin='round'; x.lineWidth=size;
-  if(tool==='eraser'){x.globalCompositeOperation='destination-out';x.strokeStyle='#000'} else x.strokeStyle=color1;
-  x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x+.01,b.y); x.stroke(); x.restore();
+  const er=tool==='eraser';
+  paint(s,x=>{
+    x.lineCap=x.lineJoin='round';x.lineWidth=size;
+    if(er){x.globalCompositeOperation='destination-out';x.strokeStyle='#000'}else x.strokeStyle=color1;
+    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x+.01,b.y);x.stroke();
+  },er);
 }
 function shape(s,a,b){
-  const x=s.x; x.save(); if(lock)x.clip(T[cur].clip);
-  x.fillStyle=x.strokeStyle=color1; x.lineCap='round';
-  x.lineWidth=tool==='line'?Math.max(2,size):Math.max(2,size/4);
-  x.beginPath();
-  if(tool==='line'){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
-  else{
-    if(tool==='rect')x.rect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));
-    else x.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2,Math.abs(b.y-a.y)/2,0,0,Math.PI*2);
-    outline?x.stroke():x.fill();
-  }
-  x.restore();
+  paint(s,x=>{
+    x.fillStyle=x.strokeStyle=color1;x.lineCap='round';
+    x.lineWidth=tool==='line'?Math.max(2,size):Math.max(2,size/4);
+    x.beginPath();
+    if(tool==='line'){x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
+    else{
+      if(tool==='rect')x.rect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));
+      else x.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2,Math.abs(b.y-a.y)/2,0,0,Math.PI*2);
+      outline?x.stroke():x.fill();
+    }
+  });
 }
 function fillRegion(s,r){
-  const x=s.x, cell=Math.max(4,size); x.save();
-  x.beginPath(); x.rect(r.x,r.y,r.w,r.h); x.clip(); x.clearRect(r.x,r.y,r.w,r.h);
-  if(pattern==='solid'){x.fillStyle=color1;x.fillRect(r.x,r.y,r.w,r.h)}
-  else if(pattern==='grad'){const g=x.createLinearGradient(0,r.y,0,r.y+r.h);g.addColorStop(0,color1);g.addColorStop(1,color2);x.fillStyle=g;x.fillRect(r.x,r.y,r.w,r.h)}
-  else{
-    x.fillStyle=color2;x.fillRect(r.x,r.y,r.w,r.h);x.fillStyle=color1;
-    if(pattern==='hstripe')for(let y=r.y;y<r.y+r.h;y+=cell*2)x.fillRect(r.x,y,r.w,cell);
-    else if(pattern==='vstripe')for(let xx=r.x;xx<r.x+r.w;xx+=cell*2)x.fillRect(xx,r.y,cell,r.h);
-    if(pattern==='check'){for(let j=0;j*cell<r.h;j++)for(let i=0;i*cell<r.w;i++)if((i+j)%2===0)x.fillRect(r.x+i*cell,r.y+j*cell,cell,cell)}
-    if(pattern==='dots'){for(let j=0;j*cell<r.h+cell;j++)for(let i=0;i*cell<r.w+cell;i++){x.beginPath();x.arc(r.x+i*cell+cell/2,r.y+j*cell+cell/2,cell/3,0,Math.PI*2);x.fill()}}
-  }
-  x.restore();
+  const cell=Math.max(4,size);
+  paint(s,x=>{
+    x.beginPath(); x.rect(r.x,r.y,r.w,r.h); x.clip(); x.clearRect(r.x,r.y,r.w,r.h);
+    if(pattern==='solid'){x.fillStyle=color1;x.fillRect(r.x,r.y,r.w,r.h)}
+    else if(pattern==='grad'){const g=x.createLinearGradient(0,r.y,0,r.y+r.h);g.addColorStop(0,color1);g.addColorStop(1,color2);x.fillStyle=g;x.fillRect(r.x,r.y,r.w,r.h)}
+    else{
+      x.fillStyle=color2;x.fillRect(r.x,r.y,r.w,r.h);x.fillStyle=color1;
+      if(pattern==='hstripe')for(let y=r.y;y<r.y+r.h;y+=cell*2)x.fillRect(r.x,y,r.w,cell);
+      else if(pattern==='vstripe')for(let xx=r.x;xx<r.x+r.w;xx+=cell*2)x.fillRect(xx,r.y,cell,r.h);
+      if(pattern==='check'){for(let j=0;j*cell<r.h;j++)for(let i=0;i*cell<r.w;i++)if((i+j)%2===0)x.fillRect(r.x+i*cell,r.y+j*cell,cell,cell)}
+      if(pattern==='dots'){for(let j=0;j*cell<r.h+cell;j++)for(let i=0;i*cell<r.w+cell;i++){x.beginPath();x.arc(r.x+i*cell+cell/2,r.y+j*cell+cell/2,cell/3,0,Math.PI*2);x.fill()}}
+    }
+  },false,true);
 }
 function stampText(s,p){
-  const x=s.x,px=Math.max(10,size*2); x.save(); if(lock)x.clip(T[cur].clip);
-  x.font=`800 ${px}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=color1;
-  x.fillText($('#txt').value||'A',p.x,p.y); x.restore();
+  const px=Math.max(10,size*2);
+  paint(s,x=>{
+    x.font=`800 ${px}px system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=color1;
+    x.fillText($('#txt').value||'A',p.x,p.y);
+  });
 }
 function stampImg(s,p){
-  const x=s.x,w=Math.max(8,size*4),h=w*sticker.naturalHeight/sticker.naturalWidth; x.save(); if(lock)x.clip(T[cur].clip);
-  x.drawImage(sticker,p.x-w/2,p.y-h/2,w,h); x.restore();
+  const w=Math.max(8,size*4),h=w*sticker.naturalHeight/sticker.naturalWidth;
+  paint(s,x=>x.drawImage(sticker,p.x-w/2,p.y-h/2,w,h));
 }
 function pick(p){
   const d=S[cur].x.getImageData(Math.max(0,Math.min(N-1,p.x|0)),Math.max(0,Math.min(N-1,p.y|0)),1,1).data;
@@ -375,7 +398,7 @@ stage.addEventListener('pointerdown',e=>{
     case 'brush': case 'eraser':
       snap(); seg(s,p,p); if(mirror){const m=mir(p);if(m)seg(s,m,m)} changed(); break;
     case 'line': case 'rect': case 'circle': snap(); break;
-    case 'fill': {const r=regionAt(p); if(r){snap();fillRegion(s,r);changed()}else toast('Ketuk di dalam area UV'); drag=null; break}
+    case 'fill': {const r=regionAt(p); if(!r)toast('Ketuk di dalam area UV'); else if(!inShape(p))toast('Ketuk di dalam area baju'); else{snap();fillRegion(s,r);changed()} drag=null; break}
     case 'pick': pick(p); drag=null; break;
     case 'text': snap(); stampText(s,p); changed(); drag=null; break;
     case 'sticker': if(!sticker){toast('Pilih gambar dulu');drag=null;break} snap(); stampImg(s,p); changed(); drag=null; break;
@@ -398,16 +421,66 @@ stage.addEventListener('pointercancel',endDrag);
 /* ---------- Overlay UV / template pemandu ---------- */
 const tplc=document.createElement('canvas');tplc.width=tplc.height=N;stage.insertBefore(tplc,stage.firstChild);
 const tplx=tplc.getContext('2d');
+const gridc=document.createElement('canvas');gridc.width=gridc.height=N;const gridx=gridc.getContext('2d');
 function drawOverlay(){
   shapeDirty=true;
   tplx.clearRect(0,0,N,N);
   if(ovImg[cur]){tplx.globalAlpha=ovAlpha;tplx.drawImage(ovImg[cur],0,0,N,N);tplx.globalAlpha=1}
   ovx.clearRect(0,0,N,N);
   if(showUV){
-    ovx.lineWidth=1;ovx.setLineDash([6,4]);ovx.strokeStyle='rgba(61,220,193,.9)';
-    for(let i=1;i<8;i++){const p=i*N/8;ovx.beginPath();ovx.moveTo(p,0);ovx.lineTo(p,N);ovx.moveTo(0,p);ovx.lineTo(N,p);ovx.stroke()}
-    ovx.setLineDash([]);
+    const sh=SH[cur];
+    if(sh){
+      /* grid mengikuti bentuk baju: 8 kotak pada sisi terpanjang, hanya digambar di dalam siluet */
+      const g=gridx,bb=sh.bb,cell=Math.max(bb.x1-bb.x0,bb.y1-bb.y0)/8;
+      g.clearRect(0,0,N,N);g.lineWidth=1;g.setLineDash([6,4]);g.strokeStyle='rgba(61,220,193,.9)';g.beginPath();
+      for(let i=0;bb.x0+i*cell<=bb.x1+1;i++){const x=Math.round(bb.x0+i*cell)+.5;g.moveTo(x,bb.y0);g.lineTo(x,bb.y1)}
+      for(let j=0;bb.y0+j*cell<=bb.y1+1;j++){const y=Math.round(bb.y0+j*cell)+.5;g.moveTo(bb.x0,y);g.lineTo(bb.x1,y)}
+      g.stroke();g.setLineDash([]);
+      g.save();g.globalCompositeOperation='destination-in';g.drawImage(sh.mc,0,0);g.restore();
+      ovx.drawImage(gridc,0,0);ovx.drawImage(sh.ec,0,0);
+    }else{
+      ovx.lineWidth=1;ovx.setLineDash([6,4]);ovx.strokeStyle='rgba(61,220,193,.9)';
+      for(let i=1;i<8;i++){const p=i*N/8;ovx.beginPath();ovx.moveTo(p,0);ovx.lineTo(p,N);ovx.moveTo(0,p);ovx.lineTo(N,p);ovx.stroke()}
+      ovx.setLineDash([]);
+    }
   }
+}
+/* Deteksi siluet baju dari template pemandu: alpha, atau (gambar tanpa transparansi) warna latar dari sudut. Lubang tertutup ikut terisi. */
+function buildShape(k){
+  SH[k]=null;const im=ovImg[k];if(!im)return false;
+  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(im,0,0,N,N);
+  const d=g.getImageData(0,0,N,N).data,n=N*N,m=new Uint8Array(n);
+  let op=0;for(let i=0;i<n;i++)if(d[i*4+3]>20){m[i]=1;op++}
+  const flood=test=>{
+    const vis=new Uint8Array(n),st=new Int32Array(n);let sp=0;
+    const push=i=>{if(!vis[i]&&test(i)){vis[i]=1;st[sp++]=i}};
+    for(let q=0;q<N;q++){push(q);push((N-1)*N+q);push(q*N);push(q*N+N-1)}
+    while(sp){const i=st[--sp],x=i%N;if(x>0)push(i-1);if(x<N-1)push(i+1);if(i>=N)push(i-N);if(i<n-N)push(i+N)}
+    return vis;
+  };
+  if(op/n>.97){
+    let r=0,gg=0,b=0;[0,N-1,N*(N-1),n-1].forEach(q=>{r+=d[q*4];gg+=d[q*4+1];b+=d[q*4+2]});r/=4;gg/=4;b/=4;
+    const bg=flood(i=>{const dr=d[i*4]-r,dg=d[i*4+1]-gg,db=d[i*4+2]-b;return dr*dr+dg*dg+db*db<600});
+    for(let i=0;i<n;i++)m[i]=bg[i]?0:1;
+  }
+  const out=flood(i=>!m[i]);
+  let x0=N,y0=N,x1=-1,y1=-1,area=0;
+  for(let i=0;i<n;i++){m[i]=out[i]?0:1;if(m[i]){area++;const x=i%N,y=(i/N)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(area<n*.01)return false;
+  const mc=document.createElement('canvas');mc.width=mc.height=N;const mg=mc.getContext('2d'),mi=mg.createImageData(N,N);
+  for(let i=0;i<n;i++)if(m[i])mi.data[i*4+3]=255;
+  mg.putImageData(mi,0,0);
+  const ec=document.createElement('canvas');ec.width=ec.height=N;const eg=ec.getContext('2d'),ei=eg.createImageData(N,N);
+  const at=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&m[y*N+x]===1;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    if(m[y*N+x]&&!(at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1)&&at(x-2,y)&&at(x+2,y)&&at(x,y-2)&&at(x,y+2))){
+      const o=(y*N+x)*4;ei.data[o]=61;ei.data[o+1]=220;ei.data[o+2]=193;ei.data[o+3]=255;
+    }
+  }
+  eg.putImageData(ei,0,0);
+  SH[k]={m,mc,ec,bb:{x0,y0,x1:x1+1,y1:y1+1}};
+  return true;
 }
 
 /* ---------- UI ---------- */
@@ -431,7 +504,8 @@ $('#fillAll').onclick=()=>{snap();T[cur].regs.forEach(r=>fillRegion(S[cur],r));c
 
 const flip=(id,get,set)=>{const b=$(id);b.onclick=()=>{const v=!get();set(v);b.classList.toggle('on',v)}};
 flip('#tMirror',()=>mirror,v=>{mirror=v;if(v)toast('Cermin aktif: lengan/kaki kanan ⇄ kiri')});
-flip('#tGrid',()=>showUV,v=>{showUV=v;drawOverlay()});
+flip('#tGrid',()=>showUV,v=>{showUV=v;drawOverlay();if(v&&!SH[cur])toast('Pasang Template pemandu agar grid mengikuti bentuk baju')});
+flip('#tLock',()=>lock,v=>{lock=v;toast(v?'Warna dikunci di dalam baju':'Warna boleh keluar garis')});
 flip('#tOutline',()=>outline,v=>outline=v);
 
 $('#pickImg').onclick=()=>{toast('Membuka pemilih file...');$('#fImg').click()};
@@ -444,13 +518,18 @@ $('#fImg').onchange=e=>{
 $('#tTpl').onclick=()=>{toast('Membuka pemilih file...');$('#fTpl').click()};
 $('#fTpl').onchange=e=>{
   const f=e.target.files[0]; if(!f)return; const im=new Image();
-  im.onload=()=>{ovImg[cur]=im;syncTplUI();drawOverlay();toast('Template pemandu dipasang')};
+  im.onload=()=>{
+    ovImg[cur]=im;const ok=buildShape(cur);
+    if(ok){showUV=true;$('#tGrid').classList.add('on')}
+    syncTplUI();drawOverlay();
+    toast(ok?'Template dipasang: grid & warna mengikuti bentuk baju':'Template dipasang, bentuk baju tidak terdeteksi (grid memakai kanvas penuh)');
+  };
   im.onerror=()=>toast('Gambar tidak bisa dibaca, coba PNG atau JPG');
   im.src=URL.createObjectURL(f); e.target.value='';
 };
-$('#tTplX').onclick=()=>{ovImg[cur]=null;syncTplUI();drawOverlay()};
+$('#tTplX').onclick=()=>{ovImg[cur]=null;SH[cur]=null;syncTplUI();drawOverlay()};
 $('#ovAlpha').oninput=e=>{ovAlpha=e.target.value/100;drawOverlay()};
-function syncTplUI(){const has=!!ovImg[cur];$('#tTplX').hidden=!has;$('#ovAlphaW').hidden=!has}
+function syncTplUI(){const has=!!ovImg[cur];$('#tTplX').hidden=!has;$('#ovAlphaW').hidden=!has;$('#tLock').hidden=!SH[cur]}
 
 let armed=false;
 $('#tReset').onclick=()=>{
